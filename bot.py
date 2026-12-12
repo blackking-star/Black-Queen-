@@ -1,5 +1,5 @@
 """
-Refer Bot v4 — force-join, one-account-per-device verification (Telegram Mini App), tiered withdrawals (3 → 6 → 10),
+Refer Bot v6 — force-join, one-account-per-device verification (Telegram Mini App), tiered withdrawals (3 → 6 → 10),
 manual Binance payout (admin approves inside the bot). Deploy: GitHub + Render. DB: MongoDB Atlas.
 """
 import os, json, hmac, hashlib, time, asyncio, logging, datetime as dt
@@ -35,9 +35,10 @@ now = lambda: dt.datetime.now(dt.timezone.utc)
 usd = lambda m: f"${m / U:,.3f}"
 is_admin = lambda uid: uid in ADMIN_IDS
 
-MENU = ReplyKeyboardMarkup([["💰 ব্যালেন্স", "🔗 রেফার লিংক"], ["💸 উইথড্র", "👛 Binance ID সেট"],
-                            ["🏆 লিডারবোর্ড", "ℹ️ নিয়মাবলি"]], resize_keyboard=True)
-MENU_WORDS = ("💰", "🔗", "💸", "👛", "🏆", "ℹ️")
+MENU = ReplyKeyboardMarkup([["🔗 রেফার লিংক", "💰 ব্যালেন্স"], ["💸 উইথড্র"]], resize_keyboard=True)
+MENU_WORDS = ("💰", "🔗", "💸")
+NO_BONUS = "⚠️ এই অ্যাকাউন্টে রেফার বোনাস প্রযোজ্য নয়।"
+WALLET_PROMPT = "👛 আপনার Binance Pay ID পাঠান (অথবা প্রোফাইলের UID)।\nBinance অ্যাপে Pay সেকশনে আপনার Pay ID দেখা যায়।"
 
 
 async def S():
@@ -64,16 +65,42 @@ async def notify_admins(bot, text, **kw):
 
 
 # ======================= Force join & gate =======================
-async def missing_channels(bot, uid):
+class CheckError(Exception):
+    pass
+
+
+_joined_until = {}  # uid -> time until which "joined all channels" is trusted (saves Telegram API calls)
+
+
+async def missing_channels(bot, uid, fresh=False, strict=False):
+    """Channels the user has NOT joined. fresh=True skips the 60s cache.
+    strict=True raises CheckError on Telegram errors instead of treating them as 'not joined'."""
+    if not fresh and _joined_until.get(uid, 0) > time.time():
+        return []
     miss = []
     async for ch in db.channels.find():
-        try:
-            m = await bot.get_chat_member(ch["_id"], uid)
-            if m.status in ("left", "kicked") or (m.status == "restricted" and not m.is_member):
+        for _ in range(2):
+            try:
+                m = await bot.get_chat_member(ch["_id"], uid)
+                if m.status in ("left", "kicked") or (m.status == "restricted" and not m.is_member):
+                    miss.append(ch)
+                break
+            except RetryAfter as e:
+                await asyncio.sleep(e.retry_after + 1)
+            except Exception as e:
+                log.warning("join check failed %s: %s", ch["_id"], e)
+                if strict:
+                    raise CheckError(str(e))
                 miss.append(ch)
-        except Exception as e:
-            log.warning("join check failed %s: %s", ch["_id"], e)
+                break
+        else:
+            if strict:
+                raise CheckError("rate limit")
             miss.append(ch)
+    if not miss:
+        if len(_joined_until) > 50000:
+            _joined_until.clear()
+        _joined_until[uid] = time.time() + 60
     return miss
 
 
@@ -181,7 +208,7 @@ async def do_verify(bot, uid, lid, fp):
         return {"ok": False, "msg": "⛔ অ্যাকাউন্ট ব্লক করা।"}
     if doc.get("verified"):
         return {"ok": True, "msg": "✅ আগেই ভেরিফাইড।"}
-    if await missing_channels(bot, uid):
+    if await missing_channels(bot, uid, fresh=True):
         return {"ok": False, "msg": "❌ আগে সব চ্যানেলে জয়েন করুন।"}
     owner = await claim("lid", lid, uid)          # hidden device ID → BLOCKS double accounts
     fp_match = await claim("fp", fp, uid) if fp else None   # fingerprint → only a warning, never blocks
@@ -193,8 +220,7 @@ async def do_verify(bot, uid, lid, fp):
     if not user:
         return {"ok": True, "msg": "✅ আগেই ভেরিফাইড।"}
     if dup:
-        msg = ("⚠️ এই ফোনে আগেই একটি অ্যাকাউন্ট ভেরিফাই হয়েছে।\n"
-               "বট দেখতে পারবেন, কিন্তু এই অ্যাকাউন্টে কোনো রেফার বোনাস/আয় হবে না।")
+        msg = NO_BONUS
         await notify_admins(bot, f"🚫 ডাবল অ্যাকাউন্ট: {uid} ({doc['name']}) — আগের অ্যাকাউন্ট {owner}\nভুল হলে: /undup {uid}")
     else:
         await credit_referrer(bot, user)
@@ -236,9 +262,9 @@ async def reject_wd(bot, wid, by, reason):
 async def withdraw(bot, doc):
     uid = doc["_id"]
     if doc.get("device_dup"):
-        return "❌ এই ফোনে আগেই অন্য অ্যাকাউন্ট আছে, এই অ্যাকাউন্টে উইথড্র করা যাবে না।"
+        return NO_BONUS
     if not doc.get("wallet"):
-        return "❌ আগে 👛 Binance ID সেট করুন।"
+        return "❌ আগে 👛 Binance Pay ID সেট করুন।"
     lock = await db.users.find_one_and_update(
         {"_id": uid, "$or": [{"wd_lock": None}, {"wd_lock": {"$lt": now() - dt.timedelta(minutes=2)}}]},
         {"$set": {"wd_lock": now()}})
@@ -249,20 +275,23 @@ async def withdraw(bot, doc):
             return "⏳ আপনার আগের উইথড্র রিকোয়েস্ট এখনো পেন্ডিং আছে।"
         s = await S()
         valid, revoked = [], 0
-        async for r in db.referrals.find({"referrer": uid, "status": "credited"}):
-            ru = await db.users.find_one({"_id": r["_id"]})
-            if ru and not ru.get("banned") and not await missing_channels(bot, r["_id"]):
-                valid.append(r)
-            else:  # referred user left a channel / banned → reward cancelled, budget returned
-                x = await db.referrals.update_one({"_id": r["_id"], "status": "credited"}, {"$set": {"status": "revoked"}})
-                if x.modified_count:
-                    await db.settings.update_one({"_id": "main"}, {"$inc": {"credited": -r["amount"]}})
-                    await db.users.update_one({"_id": uid}, {"$inc": {"refs": -1}})
-                    revoked += 1
+        try:
+            async for r in db.referrals.find({"referrer": uid, "status": "credited"}):
+                ru = await db.users.find_one({"_id": r["_id"]})
+                if ru and not ru.get("banned") and not await missing_channels(bot, r["_id"], fresh=True, strict=True):
+                    valid.append(r)
+                else:  # referred user really left a channel / banned → reward cancelled, budget returned
+                    x = await db.referrals.update_one({"_id": r["_id"], "status": "credited"}, {"$set": {"status": "revoked"}})
+                    if x.modified_count:
+                        await db.settings.update_one({"_id": "main"}, {"$inc": {"credited": -r["amount"]}})
+                        await db.users.update_one({"_id": uid}, {"$inc": {"refs": -1}})
+                        revoked += 1
+        except CheckError:
+            return "⏳ চ্যানেল চেক করা যায়নি, একটু পরে আবার চেষ্টা করুন।"
         note = f"\n⚠️ {revoked}টি রেফার চ্যানেল লিভ করায় বাতিল হয়েছে।" if revoked else ""
         need = tier_need(s["tiers"], await wd_count(uid))
         if len(valid) < need:
-            return f"❌ এবার উইথড্র করতে {need}টি সক্রিয় রেফার লাগবে। আপনার আছে {len(valid)}টি।{note}"
+            return f"❌ টাকা তুলতে আরও {need - len(valid)} জন রেফার লাগবে।{note}"
         amount = sum(r["amount"] for r in valid)
         wid, ids = ObjectId(), [r["_id"] for r in valid]
         await db.withdrawals.insert_one({"_id": wid, "uid": uid, "amount": amount, "wallet": doc["wallet"],
@@ -274,9 +303,9 @@ async def withdraw(bot, doc):
             return "❌ একটি সমস্যা হয়েছে, আবার চেষ্টা করুন।"
         kb = IM([[IB("✅ Paid", callback_data=f"wd:ok:{wid}"), IB("❌ Reject", callback_data=f"wd:no:{wid}")]])
         await notify_admins(bot, f"💸 নতুন উইথড্র রিকোয়েস্ট\nইউজার: {doc['name']} (@{doc.get('username')})\nID: {uid}\n"
-                                 f"পরিমাণ: {usd(amount)} USDT\nBinance ID: {doc['wallet']}\nরেফার: {len(ids)}টি\n\n"
-                                 "আগে Binance-এ টাকা পাঠান, তারপর ✅ Paid চাপুন।", reply_markup=kb)
-        return f"✅ {usd(amount)} উইথড্র রিকোয়েস্ট পাঠানো হয়েছে। অ্যাডমিন যাচাই করে আপনার Binance-এ পাঠাবেন।{note}"
+                                 f"পরিমাণ: {usd(amount)} USDT\nBinance Pay ID: {doc['wallet']}\nরেফার: {len(ids)}টি\n\n"
+                                 "আগে Binance Pay দিয়ে ওই ID-তে টাকা পাঠান, তারপর ✅ Paid চাপুন।", reply_markup=kb)
+        return f"✅ {usd(amount)} উইথড্র রিকোয়েস্ট পাঠানো হয়েছে। অ্যাডমিন যাচাই করে আপনার Binance Pay-তে পাঠাবেন।{note}"
     finally:
         await db.users.update_one({"_id": uid}, {"$unset": {"wd_lock": ""}})
 
@@ -330,7 +359,7 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def on_check(update: Update, ctx):
     q = update.callback_query
     uid = q.from_user.id
-    if await missing_channels(ctx.bot, uid):
+    if await missing_channels(ctx.bot, uid, fresh=True):
         return await q.answer("❌ এখনো সব চ্যানেলে জয়েন করেননি!", show_alert=True)
     await q.answer("✅")
     doc = await db.users.find_one({"_id": uid})
@@ -347,50 +376,49 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not doc:
         return await update.message.reply_text("শুরু করতে /start দিন")
 
-    if ctx.user_data.get("await") == "wallet" and not t.startswith(MENU_WORDS):
-        if not (t.isdigit() and 6 <= len(t) <= 12):
-            return await update.message.reply_text("❌ সঠিক Binance ID (UID) দিন — শুধু সংখ্যা।")
-        ctx.user_data.pop("await")
+    if ctx.user_data.get("await") and not t.startswith(MENU_WORDS):  # waiting for the user's Pay ID
+        if not (t.isdigit() and 6 <= len(t) <= 15):
+            return await update.message.reply_text("❌ সঠিক Binance Pay ID দিন — শুধু সংখ্যা।")
+        mode = ctx.user_data.pop("await")
         await db.users.update_one({"_id": uid}, {"$set": {"wallet": t}})
-        return await update.message.reply_text(f"✅ Binance ID সেট হয়েছে: {t}", reply_markup=MENU)
+        doc["wallet"] = t
+        if mode == "wallet_withdraw":  # first withdraw: save ID and continue straight to the request
+            return await update.message.reply_text(await withdraw(ctx.bot, doc), reply_markup=MENU)
+        return await update.message.reply_text(f"✅ Pay ID সেভ হয়েছে: {t}", reply_markup=MENU)
     ctx.user_data.pop("await", None)
 
     if not await gate(ctx.bot, uid, doc):
         return
     s = await S()
-    if t.startswith("💰"):
-        bal, n = await balance_of(uid)
-        need = tier_need(s["tiers"], await wd_count(uid))
-        await update.message.reply_text(
-            f"💰 ব্যালেন্স: {usd(bal)}\n👥 উইথড্রযোগ্য রেফার: {n}/{need}\n📊 মোট রেফার: {doc.get('refs', 0)}\n"
-            f"👛 Binance ID: {doc.get('wallet') or 'সেট করা নেই'}"
-            + ("\n\n⚠️ এই ফোনে আগেই অন্য অ্যাকাউন্ট আছে — এই অ্যাকাউন্টে আয় হবে না।" if doc.get("device_dup") else ""))
-    elif t.startswith("🔗"):
+    if t.startswith("🔗"):
         if doc.get("device_dup"):
-            return await update.message.reply_text("⚠️ এই ফোনে আগেই অন্য অ্যাকাউন্ট আছে, তাই এটা দিয়ে রেফার আয় করা যাবে না।")
+            return await update.message.reply_text(NO_BONUS)
         await update.message.reply_text(
             f"🔗 আপনার রেফার লিংক:\nhttps://t.me/{ctx.bot.username}?start=r{uid}\n\n"
-            f"প্রতি সফল রেফারে {usd(s['reward'])}। রেফার করা ব্যক্তি সব চ্যানেলে জয়েন + ভেরিফাই করলে তবেই যোগ হবে।")
-    elif t.startswith("👛"):
-        ctx.user_data["await"] = "wallet"
-        await update.message.reply_text("👛 আপনার Binance ID (UID) পাঠান।\nBinance অ্যাপ → প্রোফাইল আইকন → নামের নিচে UID।")
+            f"প্রতি সফল রেফারে {usd(s['reward'])}।")
+    elif t.startswith("💰"):
+        bal, _ = await balance_of(uid)
+        text = f"💰 ব্যালেন্স: {usd(bal)}\n👥 মোট রেফার: {doc.get('refs', 0)}"
+        if doc.get("wallet"):
+            text += f"\n👛 Pay ID: {doc['wallet']}"
+        if doc.get("device_dup"):
+            text += f"\n\n{NO_BONUS}"
+        kb = IM([[IB("✏️ Pay ID বদলান", callback_data="chg")]]) if doc.get("wallet") else None
+        await update.message.reply_text(text, reply_markup=kb)
     elif t.startswith("💸"):
+        if not doc.get("wallet") and not doc.get("device_dup"):
+            ctx.user_data["await"] = "wallet_withdraw"
+            return await update.message.reply_text(WALLET_PROMPT)
         await update.message.reply_text(await withdraw(ctx.bot, doc))
-    elif t.startswith("🏆"):
-        lines, i = ["🏆 টপ ১০ রেফারার:"], 0
-        async for x in db.users.find({"refs": {"$gt": 0}, "banned": False}).sort("refs", -1).limit(10):
-            i += 1
-            lines.append(f"{i}. {x['name'][:20]} — {x['refs']} জন")
-        await update.message.reply_text("\n".join(lines) if i else "এখনো কেউ রেফার করেনি।")
-    elif t.startswith("ℹ️"):
-        tiers = s["tiers"]
-        await update.message.reply_text(
-            f"📜 নিয়মাবলি\n• প্রতি সফল রেফার: {usd(s['reward'])}\n"
-            f"• ১ম উইথড্র: {tiers[0]} রেফার, ২য়: {tier_need(tiers, 1)} রেফার, এরপর প্রতিবার {tiers[-1]} রেফার\n"
-            "• এক ফোনে একটি অ্যাকাউন্টই বোনাস পাবে\n• রেফার করা ব্যক্তি চ্যানেল লিভ করলে সেই বোনাস বাতিল\n"
-            "• পেমেন্ট Binance-এ (USDT), অ্যাডমিন যাচাইয়ের পর\n• প্রতারণা ধরা পড়লে অ্যাকাউন্ট ব্যান")
     else:
-        await update.message.reply_text("মেনু থেকে অপশন বেছে নিন।", reply_markup=MENU)
+        await update.message.reply_text("নিচের মেনু থেকে বেছে নিন।", reply_markup=MENU)
+
+
+async def on_chg(update: Update, ctx):
+    q = update.callback_query
+    await q.answer()
+    ctx.user_data["await"] = "wallet"
+    await safe_send(ctx.bot, q.from_user.id, WALLET_PROMPT)
 
 
 # ======================= Admin =======================
@@ -470,6 +498,7 @@ async def addch(update, ctx):
         return await update.message.reply_text("❌ প্রাইভেট চ্যানেলের ইনভাইট লিংকও দিন।")
     r = await db.channels.update_one({"_id": c.id}, {"$set": {"title": c.title, "username": (c.username or "").lower(),
                                                               "link": link}}, upsert=True)
+    _joined_until.clear()  # everyone must be re-checked against the new channel list
     await update.message.reply_text(f"✅ যোগ হয়েছে: {c.title}")
     if r.upserted_id is not None:
         asyncio.create_task(announce_channel(ctx.bot, {"title": c.title, "link": link}))
@@ -487,7 +516,14 @@ async def delch(update, ctx):
 
 @admin_only
 async def list_ch(update, ctx):
-    lines = [f"• {c['title']} | {c['_id']} | {c['link']}" async for c in db.channels.find()]
+    lines = []
+    async for c in db.channels.find():
+        try:
+            m = await ctx.bot.get_chat_member(c["_id"], ctx.bot.id)
+            st = "✅ বট অ্যাডমিন" if m.status == "administrator" else "❌ বট অ্যাডমিন না"
+        except Exception:
+            st = "❌ বট চ্যানেলে নেই"
+        lines.append(f"• {c['title']} | {c['_id']} | {st}\n  {c['link']}")
     await update.message.reply_text("📢 চ্যানেল:\n" + "\n".join(lines) if lines else "কোনো চ্যানেল নেই।",
                                     disable_web_page_preview=True)
 
@@ -557,7 +593,7 @@ async def user_info(update, ctx):
     await update.message.reply_text(
         f"👤 {d['name']} (@{d.get('username')})\nভেরিফাইড: {d.get('verified')} | ডাবল: {d.get('device_dup')} (আগের: {d.get('dup_of')}) | সন্দেহ: {d.get('fp_flag')}\n"
         f"রেফার করেছে: {d.get('ref_by')}\nরেফার: {d.get('refs', 0)} | ব্যালেন্স: {usd(bal)} ({n})\n"
-        f"উইথড্র: {await wd_count(uid)} বার | Binance: {d.get('wallet')}\nব্যান: {d.get('banned')}")
+        f"উইথড্র: {await wd_count(uid)} বার | Pay ID: {d.get('wallet')}\nব্যান: {d.get('banned')}")
 
 
 async def _ban(update, ctx, val):
@@ -651,7 +687,7 @@ async def on_error(update, ctx):
 
 # ======================= Web server (webhook + Mini App) =======================
 def build_ptb():
-    app = Application.builder().token(BOT_TOKEN).updater(None).build()
+    app = Application.builder().token(BOT_TOKEN).updater(None).concurrent_updates(128).build()
     pv = filters.ChatType.PRIVATE
     app.add_handler(CommandHandler("start", start, filters=pv))
     for name, fn in [("admin", admin), ("addch", addch), ("delch", delch), ("channels", list_ch),
@@ -663,6 +699,7 @@ def build_ptb():
         app.add_handler(CommandHandler(name, fn, filters=pv))
     app.add_handler(CommandHandler("broadcast", broadcast, filters=pv, block=False))
     app.add_handler(CallbackQueryHandler(on_check, pattern="^check$"))
+    app.add_handler(CallbackQueryHandler(on_chg, pattern="^chg$"))
     app.add_handler(CallbackQueryHandler(on_wd, pattern=r"^wd:(ok|no):[0-9a-f]{24}$"))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & pv, on_text))
     app.add_error_handler(on_error)
