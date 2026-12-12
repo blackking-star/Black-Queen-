@@ -19,3 +19,5 @@ services:
         sync: false
       - key: WEBHOOK_SECRET
         sync: false
+      - key: LOG_CHANNEL_ID
+        sync: false
