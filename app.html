@@ -1,48 +1,72 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tasks</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--g:rgba(255,255,255,.07);--b:rgba(255,255,255,.14);--m:#a5adcb;--a:linear-gradient(135deg,#7c5cff,#22d3ee)}
-*{box-sizing:border-box}body{font-family:Sora,system-ui,sans-serif;margin:0;padding:16px 14px 100px;color:#f4f5ff;background:#0b0d1a;font-size:14px}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 10% 5%,#6d3bff99,transparent 40%),radial-gradient(circle at 95% 35%,#06b6d477,transparent 40%),radial-gradient(circle at 30% 100%,#ec489966,transparent 45%)}
-.c,nav{background:var(--g);border:1px solid var(--b);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 8px 32px #0005}
-.c{border-radius:20px;padding:16px;margin:12px 0;overflow-wrap:anywhere}
-h2{font-size:15px;margin:0 0 10px}small,.m,.c>div[id]{color:var(--m)}
-.bal{display:grid;grid-template-columns:1fr 1fr;gap:12px}.bal b{display:block;font-size:24px;margin-top:4px}
-.top{display:flex;justify-content:space-between;gap:10px}.pill{background:var(--a);border-radius:99px;padding:4px 10px;font-weight:700;white-space:nowrap;align-self:flex-start}
-input,select,button{font:inherit;width:100%;padding:12px 14px;margin:6px 0;border-radius:14px;border:1px solid var(--b);color:#fff;background:#ffffff10;outline:none}
-input:focus,select:focus{border-color:#22d3ee}option{background:#171a2e}input[type=checkbox]{width:auto}
-button{background:var(--a);border:0;font-weight:600}button:active{transform:scale(.97)}.alt{background:#ffffff14;border:1px solid var(--b)}
-.row{display:flex;gap:8px}
-nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:6px;padding:6px;border-radius:22px}
-nav button{background:none;margin:0;color:var(--m)}nav button.on{background:var(--a);color:#fff}
+:root{color-scheme:dark;--b:rgba(255,255,255,.09);--m:#b4bcda;--a:linear-gradient(135deg,#6366f1,#8b5cf6 55%,#06b6d4)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;margin:0;padding:18px 16px 110px;color:#eef0ff;background:#070914;font-size:14px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(600px 380px at 0 0,#4f46e566,transparent 70%),radial-gradient(500px 420px at 100% 45%,#0891b244,transparent 70%),radial-gradient(500px 360px at 20% 100%,#7c3aed3d,transparent 70%)}
+header{display:flex;align-items:center;gap:12px;margin-bottom:6px}header i{width:58px;height:58px;flex:none;overflow:hidden;border-radius:50%;border:2px solid #ffffff55;background:var(--a);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:18px}
+header b{display:block;font-size:18px}header img{width:100%;height:100%;object-fit:cover}header div{min-width:0;overflow-wrap:anywhere}
+.c,nav{background:linear-gradient(160deg,#ffffff14,#ffffff06);border:1px solid var(--b);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);box-shadow:inset 0 1px 0 #ffffff14,0 12px 30px #0006}
+.c{border-radius:22px;padding:18px;margin:14px 0;overflow-wrap:anywhere;animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(8px)}}
+h2{font-size:15px;font-weight:700;margin:0 0 8px}small,.m,.c>div[id]{color:var(--m)}
+.bal{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:22px 18px;background:linear-gradient(135deg,#4f46e5cc,#7c3aedaa 55%,#0891b299)}.bal small{color:#dfe3ff;font-size:12px}.bal b{display:block;font-size:26px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.top{display:flex;justify-content:space-between;gap:10px}.pill{background:#10b98122;color:#6ee7b7;border:1px solid #10b98155;border-radius:99px;padding:3px 11px;font-weight:700;font-size:12px;white-space:nowrap;align-self:flex-start}
+textarea,input,select,button{font:inherit;width:100%;min-height:48px;padding:12px 14px;margin:6px 0;border-radius:14px;border:1px solid var(--b);color:#fff;background:#0b0e1fb3;outline:none}
+input:focus,select:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px #8b5cf633}option{background:#11142a}input[type=checkbox]{width:auto;min-height:0}
+button{background:var(--a);border:0;font-weight:700;cursor:pointer;transition:transform .15s}button:active{transform:scale(.97)}.alt{background:#ffffff0f;border:1px solid var(--b)}
+.row{display:flex;gap:10px}
+nav{position:fixed;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:6px;padding:6px;border-radius:24px}
+nav button{background:none;margin:0;color:var(--m);font-size:12px}nav button.on{background:var(--a);color:#fff;box-shadow:0 6px 18px #6366f155}
+.chips{display:flex;gap:8px}.chips button{margin:4px 0;min-height:38px;padding:6px;font-size:12px}.line{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--b)}summary{padding:8px 0;cursor:pointer}nav button{padding:8px 2px}
 </style></head><body>
+<div id="gate" class="c" hidden></div>
+<header><i id="av">★</i><div><b id="hi">Welcome</b><small id="un">Complete tasks. Earn USDT.</small></div></header>
 <div id="bal" class="c">Loading…</div>
-<section id="earn"></section>
-<section id="ads" hidden><div class="c"><h2>Create a campaign</h2><select id="type"><option value="tg">Telegram channel members</option><option value="link">YouTube / website task</option></select>
+<section id="earn"><button id="addjob" onclick="show('adm')" hidden>➕ Add Job</button><div class="chips"><button onclick="filt('')">All tasks</button><button class="alt" onclick="filt('tg')">Telegram</button><button class="alt" onclick="filt('link')">YouTube / Web</button></div><div id="list"></div></section>
+<section id="ads" hidden><div class="c"><h2>Advertise with us</h2><small>Want members, subscribers or visitors? Send your request to the owner. Payment (bKash) is arranged in chat and we set up the job for you.</small><textarea id="req" rows="5" placeholder="Channel or link, quantity, budget"></textarea><button onclick="api('request',{text:v('req')})">Send to owner</button></div></section>
+<section id="wal" hidden><div class="c"><h2>Withdraw task earnings</h2><div id="min"></div><input id="wallet" inputmode="numeric" placeholder="Your Binance Pay ID"><button onclick="ask('Withdraw all task earnings?','withdraw',{wallet:v('wallet')})">Withdraw all</button><small>Leaving a joined channel within 30 days removes that reward.</small></div></section>
+<section id="me" hidden><div class="c"><h2>Invite friends</h2><div id="ref" class="m"></div><div class="row"><button class="alt" onclick="copy()">Copy link</button><button onclick="share()">Share</button></div><small>Withdraw referral earnings from the bot menu.</small></div>
+<div class="c"><h2>Withdraw referral earnings</h2><input id="rw" inputmode="numeric" placeholder="Your Binance Pay ID"><button onclick="ask('Withdraw referral earnings?','refwithdraw',{wallet:v('rw')})">Withdraw</button></div>
+<div class="c"><h2>Top referrers</h2><div id="top"></div></div>
+<div class="c"><h2>Recent activity</h2><div id="hist"></div></div>
+<div class="c"><h2>How it works</h2><details><summary>How do I earn?</summary><small>Open a task, complete it, then verify or send a screenshot.</small></details><details><summary>When is a proof approved?</summary><small>An admin checks it by hand and the bot messages you.</small></details><details><summary>How are payments made?</summary><small>By Binance Pay, after an admin reviews your request.</small></details><details><summary>Rules</summary><small>One account per device. Fake proofs or leaving joined channels can remove rewards.</small></details><button class="alt" id="sup" hidden>Contact support</button></div></section>
+<section id="adm" hidden><div class="c"><h2>➕ Post a new job</h2><select id="type"><option value="tg">Telegram channel join</option><option value="link">YouTube / website task</option></select>
 <input id="title" placeholder="Title / instructions"><input id="url" placeholder="@channel or https:// link"><div class="row"><input id="reward" type="number" placeholder="Reward (USDT)"><input id="slots" type="number" placeholder="Quantity"></div>
-<label id="freeRow" hidden><input id="free" type="checkbox"> Platform job (no deposit)</label><div id="fee"></div>
-<button onclick="api('create',{type:v('type'),title:v('title'),url:v('url'),reward:v('reward'),slots:v('slots'),free:$('free').checked})">Publish job</button></div><div id="mine"></div></section>
-<section id="wal" hidden><div class="c"><h2>Deposit</h2><div id="pay"></div><input id="amount" type="number" placeholder="Amount sent (USDT)"><input id="order" placeholder="Binance order ID"><button onclick="api('deposit',{amount:v('amount'),order:v('order')})">Submit deposit</button></div>
-<div class="c"><h2>Withdraw task earnings</h2><div id="min"></div><input id="wallet" inputmode="numeric" placeholder="Your Binance Pay ID"><button onclick="ask('Withdraw all task earnings?','withdraw',{wallet:v('wallet')})">Withdraw all</button><small>Leaving a joined channel within 30 days removes that reward.</small></div></section>
-<nav><button id="n-earn" class="on" onclick="show('earn')">✦ Earn</button><button id="n-ads" onclick="show('ads')">◎ Advertise</button><button id="n-wal" onclick="show('wal')">◈ Wallet</button></nav>
+
+<button onclick="api('create',{type:v('type'),title:v('title'),url:v('url'),reward:v('reward'),slots:v('slots')})">Publish job</button></div><h2>Active jobs</h2><div id="mine"></div><h2>Pending approvals</h2><div id="queue"></div><div class="c m">Screenshot proofs are reviewed in your bot chat.</div></section>
+<nav><button id="n-earn" class="on" onclick="show('earn')">✦ Earn</button><button id="n-ads" onclick="show('ads')">◎ Advertise</button><button id="n-wal" onclick="show('wal')">◈ Wallet</button><button id="n-me" onclick="show('me')">☺ Profile</button><button id="n-adm" onclick="show('adm')" hidden>⚙ Admin</button></nav>
 <script>
 const tg=Telegram.WebApp,$=i=>document.getElementById(i),v=i=>$(i).value;tg.ready();tg.expand();
-try{tg.setHeaderColor('#0b0d1a');tg.setBackgroundColor('#0b0d1a')}catch(e){}
+try{tg.setHeaderColor('#070914');tg.setBackgroundColor('#070914')}catch(e){}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const show=n=>['earn','ads','wal'].forEach(i=>{$(i).hidden=i!==n;$('n-'+i).className=i===n?'on':''});
+const me=tg.initDataUnsafe?.user;if(me){$('hi').textContent=[me.first_name,me.last_name].filter(Boolean).join(' ');$('av').textContent=[...me.first_name][0];$('un').textContent=(me.username?'@'+me.username+' · ':'')+'ID '+me.id;if(me.photo_url)photo(me.photo_url)}
+function photo(u){const i=new Image();i.onload=()=>$('av').replaceChildren(i);i.src=u}
+const show=n=>['earn','ads','wal','me','adm'].forEach(i=>{$(i).hidden=i!==n;$('n-'+i).className=i===n?'on':''});
 const ask=(q,a,d)=>tg.showConfirm(q,ok=>ok&&api(a,d));
 const cancel=id=>ask('Cancel this job?','cancel',{job:id});
-let busy=false,jobs=[];
+let busy=false,jobs=[],kind='',D;
+function filt(k){kind=k;document.querySelectorAll('.chips button').forEach((b,i)=>b.className=['','tg','link'][i]===k?'':'alt');D&&draw(D)}
+function copy(){navigator.clipboard.writeText(D.link).then(()=>tg.showAlert('Link copied'),()=>tg.showAlert(D.link))}
+function share(){D&&tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(D.link)+'&text='+encodeURIComponent('Join me and earn USDT'))}
 async function api(action,data={}){if(busy)return;busy=true;document.body.style.cursor='wait';
 try{const d=await(await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,action,...data})})).json();
-if(d.jobs)draw(d);else $('bal').textContent=d.msg;if(d.msg)tg.showAlert(d.msg)}catch(e){tg.showAlert('Network error, please try again.')}finally{busy=false}}
-function draw(d){jobs=d.jobs;
-$('bal').className='c bal';$('bal').innerHTML=`<div><small>Task earnings</small><b>$${d.earn.toFixed(3)}</b></div><div><small>Ad deposit</small><b>$${d.dep.toFixed(3)}</b></div>`;
-$('earn').innerHTML=jobs.map((j,i)=>`<div class="c"><div class="top"><div><h2>${esc(j.title)}</h2><small>${j.type==='tg'?'Telegram join':'Screenshot task'} · ${j.left} left</small></div><span class="pill">+$${j.reward}</span></div>${j.type==='link'?`<input type="file" accept="image/*" id="f${i}">`:''}<div class="row"><button class="alt" onclick="openJob(${i})">Open</button><button onclick="claim(${i})">${j.type==='tg'?'Verify':'Submit proof'}</button></div>${d.admin?`<button class="alt" onclick="cancel('${j.id}')">Remove job</button>`:''}</div>`).join('')||'<div class="c m">No tasks right now. Check back soon.</div>';
+if(d.need)lock(d);else if(d.jobs){unlock();draw(d)}else $('bal').textContent=d.msg;if(d.msg)tg.showAlert(d.msg)}catch(e){tg.showAlert('Network error, please try again.')}finally{busy=false}}
+function lock(d){if(d.need==='verify')return location.replace('/verify'+location.hash);
+document.querySelectorAll('section,nav,#bal').forEach(e=>e.style.display='none');$('gate').hidden=false;
+$('gate').innerHTML='<h2>Join our channels to unlock</h2>'+d.channels.map((c,i)=>`<button class="alt" id="ch${i}">📢 ${esc(c.title)}</button>`).join('')+`<button onclick="api('home')">✅ I've joined all</button>`;
+d.channels.forEach((c,i)=>$('ch'+i).onclick=()=>tg.openTelegramLink(c.link))}
+function unlock(){$('gate').hidden=true;document.querySelectorAll('section,nav,#bal').forEach(e=>e.style.display='')}
+function draw(d){D=d;$('n-adm').hidden=$('addjob').hidden=!d.admin;if(!v('rw'))$('rw').value=d.wallet;
+$('top').innerHTML=d.top.map((t,i)=>`<div class="line"><span>${['🥇','🥈','🥉'][i]||i+1} ${esc(t.name)}</span><b>${t.refs}</b></div>`).join('')||'<small>No referrals yet.</small>';
+if(d.support){$('sup').hidden=false;$('sup').onclick=()=>tg.openTelegramLink('https://t.me/'+d.support)}
+$('queue').innerHTML=d.queue.map(q=>`<div class="c">${esc(q.text)}<div class="row">${[1,0].map(o=>`<button class="${o?'':'alt'}" onclick="ask('${o?'Approve':'Reject'} this? ${q.kind==='w'&&o?'Pay first.':''}','admin',{kind:'${q.kind}',id:'${q.id}',ok:${o}})">${o?(q.kind==='w'?'Paid':'Approve'):'Reject'}</button>`).join('')}</div></div>`).join('')||'<div class="c m">Nothing pending.</div>';
+jobs=d.jobs;$('ref').textContent=`${d.refs} referrals · $${d.refbal.toFixed(3)} balance`;
+$('hist').innerHTML=d.history.map(h=>`<div class="line"><div>${esc(h.title)}<br><small>${h.date} · ${h.status}</small></div><b>$${h.amount.toFixed(3)}</b></div>`).join('')||'<small>No activity yet.</small>';if(d.pic)photo(d.pic);
+$('bal').className='c bal';$('bal').innerHTML=`<div><small>Task earnings</small><b>$${d.earn.toFixed(3)}</b></div><div><small>Referral balance</small><b>$${d.refbal.toFixed(3)}</b></div>`;
+$('list').innerHTML=jobs.map((j,i)=>kind&&j.type!==kind?'':`<div class="c"><div class="top"><div><h2>${esc(j.title)}</h2><small>${j.type==='tg'?'Telegram join':'Screenshot task'} · ${j.left} left</small></div><span class="pill">+$${j.reward}</span></div>${j.type==='link'?`<input type="file" accept="image/*" id="f${i}">`:''}<div class="row"><button class="alt" onclick="openJob(${i})">Open</button><button onclick="claim(${i})">${j.type==='tg'?'Verify':'Submit proof'}</button></div>${d.admin?`<button class="alt" onclick="cancel('${j.id}')">Remove job</button>`:''}</div>`).join('')||'<div class="c m">No tasks right now. Check back soon.</div>';
 $('mine').innerHTML=d.mine.map(j=>`<div class="c"><div class="top"><h2>${esc(j.title)}</h2><span class="pill">${j.status}</span></div><small>${j.left} slots left</small>${j.status==='active'||j.status==='review'?`<button class="alt" onclick="cancel('${j.id}')">Cancel & refund</button>`:''}</div>`).join('');
-$('freeRow').hidden=!d.admin;$('fee').textContent=`Service fee: ${d.fee}%`;
-$('pay').textContent=d.payid?`Send USDT by Binance Pay to ID ${d.payid}, then submit:`:'Deposits are not open yet.';
 $('min').textContent=`Minimum $${d.minwd}`;if(!v('wallet'))$('wallet').value=d.wallet}
 async function openJob(i){const j=jobs[i],u=j.url;if(j.type==='tg')await api('start',{job:j.id});u.startsWith('https://t.me/')?tg.openTelegramLink(u):tg.openLink(u)}
 async function claim(i){const j=jobs[i];let image='';if(j.type==='link'){const f=$('f'+i).files[0];if(!f)return tg.showAlert('Choose a screenshot first');
