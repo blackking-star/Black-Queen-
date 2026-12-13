@@ -48,7 +48,7 @@ $("box").onclick = async () => {
     const r = await fetch("/api/verify", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({initData: tg.initData, lid: deviceId(), fp: await fingerprint()})});
     const j = await r.json(); $("msg").textContent = j.msg;
-    if (j.ok) setTimeout(() => tg.close(), 2000);
+    if (j.ok) setTimeout(() => location.replace("/app" + location.hash), 1200);
     else { busy = false; $("box").classList.remove("done"); $("ck").textContent = ""; }
   } catch (e) {
     $("msg").textContent = "❌ Network error, try again.";
