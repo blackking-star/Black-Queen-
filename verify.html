@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="bn"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Verify</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -15,10 +15,10 @@ border-radius:12px;font-size:17px;cursor:pointer;user-select:none;max-width:260p
 #msg{margin-top:14px;font-size:16px;line-height:1.6;white-space:pre-line}
 </style></head>
 <body><div>
-<h2>🔐 ভেরিফাই</h2>
+<h2>🔐 Verify</h2>
 <div class="spin" id="spin"></div>
-<div id="wait">ভেরিফাই হচ্ছে...</div>
-<div class="box" id="box"><div class="ck" id="ck"></div><span>আমি মানুষ, ভেরিফাই করুন</span></div>
+<div id="wait">Checking...</div>
+<div class="box" id="box"><div class="ck" id="ck"></div><span>I am human, verify</span></div>
 <div id="msg"></div>
 </div>
 <script>
@@ -32,7 +32,7 @@ function deviceId(){let v=null;try{v=localStorage.getItem("_dvid")}catch(e){}
     try{localStorage.setItem("_dvid",v)}catch(e){}}return v}
 function canvasFp(){try{const c=document.createElement("canvas");c.width=240;c.height=60;const x=c.getContext("2d");
   x.textBaseline="top";x.font="16px Arial";x.fillStyle="#f60";x.fillRect(100,1,62,20);x.fillStyle="#069";
-  x.fillText("Refer✓ড়ঙ😀",2,15);return c.toDataURL()}catch(e){return"nc"}}
+  x.fillText("Refer✓ 😀",2,15);return c.toDataURL()}catch(e){return"nc"}}
 function webgl(){try{const g=document.createElement("canvas").getContext("webgl");const d=g.getExtension("WEBGL_debug_renderer_info");
   return [g.getParameter(d?d.UNMASKED_VENDOR_WEBGL:g.VENDOR),g.getParameter(d?d.UNMASKED_RENDERER_WEBGL:g.RENDERER)].join("|")}catch(e){return"ng"}}
 async function fingerprint(){try{const n=navigator;
@@ -42,8 +42,8 @@ async function fingerprint(){try{const n=navigator;
 let busy = false;
 $("box").onclick = async () => {
   if (busy) return;
-  if (!tg.initData) { $("msg").textContent = "❌ টেলিগ্রাম বটের বাটন থেকে খুলুন।"; return; }
-  busy = true; $("box").classList.add("done"); $("ck").textContent = "✓"; $("msg").textContent = "⏳ একটু অপেক্ষা করুন...";
+  if (!tg.initData) { $("msg").textContent = "❌ Open this from the bot's button."; return; }
+  busy = true; $("box").classList.add("done"); $("ck").textContent = "✓"; $("msg").textContent = "⏳ Please wait...";
   try {
     const r = await fetch("/api/verify", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({initData: tg.initData, lid: deviceId(), fp: await fingerprint()})});
@@ -51,7 +51,7 @@ $("box").onclick = async () => {
     if (j.ok) setTimeout(() => tg.close(), 2000);
     else { busy = false; $("box").classList.remove("done"); $("ck").textContent = ""; }
   } catch (e) {
-    $("msg").textContent = "❌ নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।";
+    $("msg").textContent = "❌ Network error, try again.";
     busy = false; $("box").classList.remove("done"); $("ck").textContent = "";
   }
 };
