@@ -1,5 +1,5 @@
 """Microjob system: tasks, advertiser deposits, task withdrawals (Mini App API + admin buttons)."""
-import os, base64, datetime as dt
+import os, time, base64, asyncio, datetime as dt
 from aiohttp import web
 from bson import ObjectId
 from pymongo.errors import DuplicateKeyError
@@ -16,8 +16,32 @@ def money(x):
     return int(round(v * B.U))
 
 
+REASONS = ["Screenshot is not clear", "Wrong or fake screenshot", "Task was not completed",
+           "Duplicate / already used proof", "Does not follow the task rules"]
+
+
+def day_start():
+    """Start of today in Bangladesh time (UTC+6), as a UTC datetime."""
+    n = B.now() + dt.timedelta(hours=6)
+    return n.replace(hour=0, minute=0, second=0, microsecond=0) - dt.timedelta(hours=6)
+
+
+def today():
+    return (B.now() + dt.timedelta(hours=6)).strftime("%Y-%m-%d")
+
+
+def review_kb(key):
+    return B.IM([[B.IB("✅ Approve", callback_data=f"m:{key}:1"), B.IB("❌ Reject", callback_data=f"m:{key}:0")]])
+
+
+def reason_kb(key):
+    rows = [[B.IB(r, callback_data=f"mr:{key}:{i}")] for i, r in enumerate(REASONS)]
+    rows.append([B.IB("◀️ Back", callback_data=f"mb:{key}")])
+    return B.IM(rows)
+
+
 async def alert(bot, text, key, photo=None):
-    kb = B.IM([[B.IB("✅ Approve", callback_data=f"m:{key}:1"), B.IB("❌ Reject", callback_data=f"m:{key}:0")]])
+    kb = review_kb(key)
     for a in B.ADMIN_IDS:
         try:
             if photo:
@@ -26,6 +50,44 @@ async def alert(bot, text, key, photo=None):
                 await bot.send_message(a, text, reply_markup=kb)
         except Exception as e:
             B.log.warning("alert %s: %s", a, e)
+
+
+async def announce_job(bot, owner, title, reward):
+    """Tell every active member about a new job (background task, paced to stay under Telegram limits)."""
+    if not (await B.S()).get("notify", True):
+        return
+    ids = [x["_id"] async for x in B.db.users.find(
+        {"verified": True, "banned": False, "device_dup": False, "_id": {"$ne": owner}}, {"_id": 1})]
+    text = f"🆕 New task available!\n\n{title}\n💰 Reward: {B.usd(reward)}\n\nTap Task to start."
+    kb, n = B.task_kb(), 0
+    for uid in ids:
+        if await B.safe_send(bot, uid, text, reply_markup=kb):
+            n += 1
+        await asyncio.sleep(0.05)
+    B.log_event(bot, f"📣 New job alert sent to {n} users: {title}")
+
+
+_dash = {"t": 0, "v": None}
+
+
+async def dashboard():
+    """Owner/admin overview. Cached 20 seconds so opening the app does not hammer the database."""
+    if _dash["v"] and time.time() - _dash["t"] < 20:
+        return _dash["v"]
+    db = B.db
+
+    async def total(col, match, field):
+        r = await col.aggregate([{"$match": match}, {"$group": {"_id": None, "t": {"$sum": field}}}]).to_list(1)
+        return r[0]["t"] if r else 0
+    owed = (await total(db.users, {"earn": {"$gt": 0}}, "$earn") + await total(db.referrals, {"status": "credited"}, "$amount")
+            + await total(db.withdrawals, {"status": "pending"}, "$amount"))
+    start = day_start()
+    _dash["v"] = {"users": await db.users.count_documents({}), "verified": await db.users.count_documents({"verified": True}),
+                  "jobs_today": await db.jobs.count_documents({"at": {"$gte": start}}),
+                  "done_today": await db.subs.count_documents({"at": {"$gte": start}, "status": "approved"}),
+                  "owed": owed / B.U, "paid": (await B.S(True)).get("paid_out", 0) / B.U}
+    _dash["t"] = time.time()
+    return _dash["v"]
 
 
 async def act(bot, u, d):
@@ -124,6 +186,7 @@ async def act(bot, u, d):
         status = "active"
         await db.jobs.insert_one({"_id": jid, "owner": uid, "free": free, "type": kind, "title": title, "url": url, "chat": chat,
                                   "reward": reward, "price": price, "left": slots, "status": status, "at": B.now()})
+        B.spawn(announce_job(bot, uid, title, reward))
         return "✅ Job is live"
     if a == "cancel":
         q = {"_id": ObjectId(d["job"]), "status": {"$in": ["active", "review"]}}
@@ -148,6 +211,27 @@ async def act(bot, u, d):
         kb = B.IM([[B.IB("✅ Paid", callback_data=f"wd:ok:{wid}"), B.IB("❌ Reject", callback_data=f"wd:no:{wid}")]])
         await B.notify_admins(bot, f"💸 Task withdrawal\nUser: {uid}\nAmount: {B.usd(amt)}\nPay ID: {wallet}", reply_markup=kb)
         return "✅ Withdrawal requested"
+    if a == "buybadge":  # paid from task earnings: 1 = Verified ✔, 2 = Premium 👑
+        pv, pp = s.get("badge_v", 500_000), s.get("badge_p", 2_000_000)
+        lvl, cur = {"v": 1, "p": 2}.get(d.get("tier")), u.get("badge", 0)
+        if not lvl:
+            return "Invalid badge"
+        if cur >= lvl:
+            return "You already have this badge or a higher one"
+        cost = (pv, pp)[lvl - 1] - ((pv, pp)[cur - 1] if cur else 0)
+        if cost <= 0:
+            return "This badge is not available right now"
+        q = {"_id": uid, "earn": {"$gte": cost}, "badge": {"$in": [0, None]} if cur == 0 else cur}
+        if not (await db.users.update_one(q, {"$inc": {"earn": -cost}, "$set": {"badge": lvl}})).modified_count:
+            return f"Not enough task earnings. You need {B.usd(cost)}"
+        await db.settings.update_one({"_id": "main"}, {"$inc": {"badge_sales": cost}})
+        return "👑 Premium badge activated!" if lvl == 2 else "✔ Verified badge activated!"
+    if a == "checkin":
+        bonus = s.get("checkin", 0)
+        if bonus <= 0:
+            return "Daily bonus is not available right now"
+        r = await db.users.update_one({"_id": uid, "checkin": {"$ne": today()}}, {"$set": {"checkin": today()}, "$inc": {"earn": bonus}})
+        return f"🎁 {B.usd(bonus)} added to your task earnings!" if r.modified_count else "You already checked in today. Come back tomorrow!"
     return ""
 
 
@@ -176,13 +260,16 @@ async def clawback(bot, uid):
         await B.safe_send(bot, uid, f"⚠️ {B.usd(j['reward'])} removed: you left the channel for “{j['title']}”.")
 
 
-async def review(bot, kind, key, ok):
+async def review(bot, kind, key, ok, reason=None):
     db = B.db
     col = {"s": db.subs, "j": db.jobs, "d": db.deposits}[kind]
     _id = ObjectId(key) if kind == "j" else key
     old = "review" if kind == "j" else "pending"
-    new = ("active" if kind == "j" else "approved") if ok else "rejected"
-    x = await col.find_one_and_update({"_id": _id, "status": old}, {"$set": {"status": new}})
+    new = (("active" if kind == "j" else "approved") if ok else "rejected")
+    upd = {"status": new}
+    if reason and not ok:
+        upd["reason"] = reason
+    x = await col.find_one_and_update({"_id": _id, "status": old}, {"$set": upd})
     if not x:
         return False
     if kind == "d":
@@ -194,28 +281,83 @@ async def review(bot, kind, key, ok):
         if not ok and not x["free"]:
             await db.users.update_one({"_id": who}, {"$inc": {"dep": x["left"] * x["price"]}})
     else:
-        who, msg = x["uid"], "Task"
+        who = x["uid"]
         j = await db.jobs.find_one({"_id": x["job"]})
+        msg = f"Task “{j['title']}”"
         if ok:
             await db.users.update_one({"_id": who}, {"$inc": {"earn": j["reward"]}})
         elif j["status"] == "active":
             await db.jobs.update_one({"_id": j["_id"]}, {"$inc": {"left": 1}})
         elif not j["free"]:
             await db.users.update_one({"_id": j["owner"]}, {"$inc": {"dep": j["price"]}})
-    await B.safe_send(bot, who, f"{msg} {'approved ✅' if ok else 'rejected ❌'}")
+    tail = f"\nReason: {reason}" if reason and not ok else ""
+    await B.safe_send(bot, who, f"{msg} {'approved ✅' if ok else 'rejected ❌'}{tail}")
     return True
+
+
+async def admin_ok(q):
+    uid, s = q.from_user.id, await B.S()
+    if not B.is_admin(uid) or (uid != B.OWNER_ID and uid in s["disabled_admins"]):
+        await q.answer("Not allowed", show_alert=True)
+        return False
+    return True
+
+
+async def finish(q, note):
+    """Show the result on the admin's message and remove its buttons."""
+    note = f"\n\n➡️ {note} — {q.from_user.first_name}"
+    try:
+        if q.message.photo:
+            await q.edit_message_caption((q.message.caption or "")[:900] + note)
+        else:
+            await q.edit_message_text((q.message.text or "") + note)
+    except Exception:
+        try:
+            await q.edit_message_reply_markup(None)
+        except Exception:
+            pass
 
 
 async def on_review(update, ctx):
     q = update.callback_query
-    uid, s = q.from_user.id, await B.S()
-    if not B.is_admin(uid) or (uid != B.OWNER_ID and uid in s["disabled_admins"]):
-        return await q.answer("Not allowed", show_alert=True)
+    if not await admin_ok(q):
+        return
     _, kind, rest = q.data.split(":", 2)
     key, ok = rest.rsplit(":", 1)
+    if kind == "s" and ok == "0":  # rejecting a proof → ask for the reason first
+        await q.answer()
+        try:
+            return await q.edit_message_reply_markup(reason_kb(key))
+        except Exception:
+            return
     done = await review(ctx.bot, kind, key, ok == "1")
     await q.answer("Done" if done else "Already processed")
-    await q.edit_message_reply_markup(None)
+    await finish(q, "✅ Approved" if ok == "1" else "❌ Rejected")
+
+
+async def on_reason(update, ctx):
+    q = update.callback_query
+    if not await admin_ok(q):
+        return
+    key, i = q.data[3:].rsplit(":", 1)
+    try:
+        reason = REASONS[int(i)]
+    except (ValueError, IndexError):
+        return await q.answer("Invalid", show_alert=True)
+    done = await review(ctx.bot, "s", key, False, reason)
+    await q.answer("Rejected" if done else "Already processed")
+    await finish(q, f"❌ Rejected — {reason}")
+
+
+async def on_back(update, ctx):
+    q = update.callback_query
+    if not await admin_ok(q):
+        return
+    await q.answer()
+    try:
+        await q.edit_message_reply_markup(review_kb(q.data[3:]))
+    except Exception:
+        pass
 
 
 def setter(key, conv):
@@ -248,13 +390,41 @@ async def msg_cmd(update, ctx):
     await update.message.reply_text("✅ Sent" if sent else "❌ Not delivered")
 
 
+def bonus_amount(x):
+    v = float(x)
+    if not 0 <= v <= 10:
+        raise ValueError
+    return int(round(v * B.U))
+
+
+def flag(x):
+    return {"on": True, "1": True, "off": False, "0": False}[x.lower()]
+
+
+async def setbadge(update, ctx):
+    """Owner: /setbadge 0.5 2  → Verified price, Premium price (USDT)."""
+    if update.effective_user.id != B.OWNER_ID:
+        return
+    try:
+        v, p = bonus_amount(ctx.args[0]), bonus_amount(ctx.args[1])
+    except Exception:
+        return await update.message.reply_text("Usage: /setbadge 0.5 2  (Verified price, Premium price)")
+    await B.set_s(badge_v=v, badge_p=p)
+    await update.message.reply_text(f"✅ Verified {B.usd(v)} | Premium {B.usd(p)}")
+
+
 def register(app):
+    app.add_handler(CommandHandler("setbadge", setbadge))
     app.add_handler(CommandHandler("msg", msg_cmd))
     app.add_handler(CallbackQueryHandler(on_review, pattern=r"^m:[sjd]:.+:[01]$"))
+    app.add_handler(CallbackQueryHandler(on_reason, pattern=r"^mr:.+:\d$"))
+    app.add_handler(CallbackQueryHandler(on_back, pattern=r"^mb:.+$"))
     app.add_handler(CommandHandler("setpayid", setter("payid", lambda x: str(int(x)))))
     app.add_handler(CommandHandler("setfee", setter("fee", percent)))
     app.add_handler(CommandHandler("setsupport", setter("support", lambda x: x.lstrip("@"))))
     app.add_handler(CommandHandler("setminwd", setter("minwd", money)))
+    app.add_handler(CommandHandler("setcheckin", setter("checkin", bonus_amount)))
+    app.add_handler(CommandHandler("setnotify", setter("notify", flag)))
 
 
 async def avatar(bot, uid):
@@ -285,7 +455,7 @@ async def history(uid):
 
 async def extras(uid):
     db = B.db
-    top = [{"name": (x.get("name") or "User").split()[0], "refs": x["refs"]}
+    top = [{"name": (x.get("name") or "User").split()[0], "refs": x["refs"], "badge": x.get("badge", 0)}
            async for x in db.users.find({"refs": {"$gt": 0}, "banned": False}).sort("refs", -1).limit(10)]
     queue = []
     if B.is_admin(uid):
@@ -315,6 +485,14 @@ async def api(request):
             return out(need="join", channels=[{"title": c.get("title") or "Channel", "link": c["link"]} for c in miss])
         if not u.get("verified"):
             return out(need="verify")
+        if not (u.get("dev_ok") or u.get("lid")):  # silent one-account-per-device check (first app open only)
+            lid, fp = str(d.get("lid", "")), str(d.get("fp", ""))
+            if not (16 <= len(lid) <= 64 and lid.isalnum()):
+                return out("Device check failed. Please close and reopen the app.")
+            if not (len(fp) == 64 and fp.isalnum()):
+                fp = ""
+            if not await B.register_device(bot, u, lid, fp):
+                return out(B.NO_BONUS)
         msg = await act(bot, u, d)
         pic = await avatar(bot, u["_id"]) if d.get("action") == "home" else ""
         uid, s, db = u["_id"], await B.S(), B.db
@@ -328,7 +506,10 @@ async def api(request):
         mine = [view(j) async for j in db.jobs.find({"status": "active"}).sort("at", -1)] if B.is_admin(uid) else []
         return out(msg, top=top, queue=queue, support=s.get("support", ""), pic=pic, history=await history(uid), refs=u.get("refs", 0),
                    refbal=(await B.balance_of(uid))[0] / B.U, link=f"https://t.me/{bot.username}?start=r{uid}", jobs=jobs, mine=mine, earn=u.get("earn", 0) / B.U, dep=u.get("dep", 0) / B.U, wallet=u.get("wallet") or "",
-                   payid=s["payid"], fee=s["fee"], minwd=s["minwd"] / B.U, admin=B.is_admin(uid))
+                   payid=s["payid"], fee=s["fee"], minwd=s["minwd"] / B.U, admin=B.is_admin(uid),
+                   badge=u.get("badge", 0), pv=s.get("badge_v", 500_000) / B.U, pp=s.get("badge_p", 2_000_000) / B.U,
+                   checkin=s.get("checkin", 0) / B.U, checked=u.get("checkin") == today(),
+                   dash=await dashboard() if B.is_admin(uid) else None)
     except Exception as e:
         B.log.warning("app api: %s", e)
         return out("Something went wrong. Check your input.")
