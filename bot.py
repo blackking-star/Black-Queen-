@@ -1,6 +1,7 @@
 """
-Refer Bot v6 — force-join, one-account-per-device verification (Telegram Mini App), tiered withdrawals (3 → 6 → 10),
-manual Binance payout (admin approves inside the bot). Deploy: GitHub + Render. DB: MongoDB Atlas.
+Refer Bot v7 — force-join, in-chat verification with live % progress, silent one-account-per-device check inside the Mini App,
+tiered withdrawals (3 → 6 → 10), manual Binance payout. Everything (tasks, referral, wallet) lives in the Mini App.
+Deploy: GitHub + Render. DB: MongoDB Atlas.
 """
 import sys, jobs
 import os, json, hmac, hashlib, time, asyncio, logging, datetime as dt
@@ -9,7 +10,7 @@ from aiohttp import web
 from bson import ObjectId
 from pymongo.errors import DuplicateKeyError
 from motor.motor_asyncio import AsyncIOMotorClient
-from telegram import (Update, InlineKeyboardButton as IB, InlineKeyboardMarkup as IM, ReplyKeyboardMarkup,
+from telegram import (Update, InlineKeyboardButton as IB, InlineKeyboardMarkup as IM,
                       WebAppInfo, ReplyKeyboardRemove, MenuButtonWebApp, MenuButtonCommands, BotCommand, BotCommandScopeChat, BotCommandScopeDefault)
 from telegram.error import RetryAfter
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, ContextTypes, filters
@@ -30,20 +31,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 U = 1_000_000  # 1 USDT = 1,000,000 micro (integer math, no float errors)
 DEFAULTS = {"reward": 18_000, "budget": 18 * U, "credited": 0, "paid_out": 0, "active": True,
-            "tiers": [3, 6, 10], "disabled_admins": [], "budget_alerted": False, "payid": "", "fee": 30, "minwd": 500_000}
+            "tiers": [3, 6, 10], "disabled_admins": [], "budget_alerted": False, "payid": "", "fee": 30, "minwd": 500_000,
+            "notify": True, "checkin": 0}
 
 db = AsyncIOMotorClient(MONGO_URI)["referbot"]
 now = lambda: dt.datetime.now(dt.timezone.utc)
 usd = lambda m: f"${m / U:,.3f}"
 is_admin = lambda uid: uid in ADMIN_IDS
-app_btn = lambda: IB("🚀 Open App", web_app=WebAppInfo(f"{BASE_URL}/app"))
-menu_for = lambda uid: IM([[app_btn()]] + ([[IB("📋 Withdrawal Report", callback_data="wl:s:0")]] if uid in ADMIN_IDS else []))
-
-MENU = ReplyKeyboardMarkup([["💼 Tasks"], ["🔗 Referral Link", "💰 Balance"], ["💸 Withdraw"]], resize_keyboard=True)
-ADMIN_MENU = ReplyKeyboardMarkup([["💼 Tasks"], ["🔗 Referral Link", "💰 Balance"], ["💸 Withdraw"], ["📋 Withdrawal Report"]], resize_keyboard=True)
-MENU_WORDS = ("💰", "🔗", "💸", "📋", "💼")
+task_kb = lambda: IM([[IB("💼 Task", web_app=WebAppInfo(f"{BASE_URL}/app"))]])
 NO_BONUS = "⚠️ This account is not eligible for bonuses."
-WALLET_PROMPT = "👛 Send your Binance Pay ID (or profile UID).\nYou can find it in the Pay section of the Binance app."
 
 
 _s_cache = {"t": 0, "v": None}  # settings are read on almost every action → keep them 10s in RAM (saves DB ops)
@@ -72,6 +68,13 @@ async def safe_send(bot, uid, text, **kw):
 
 
 _bg = set()
+
+
+def spawn(coro):
+    """Run a coroutine in the background (keeps a reference so it is not garbage-collected)."""
+    t = asyncio.create_task(coro)
+    _bg.add(t)
+    t.add_done_callback(_bg.discard)
 
 
 def log_event(bot, text):
@@ -145,17 +148,24 @@ def join_kb(chs):
 
 
 def verify_kb():
-    return IM([[app_btn()]])
+    return IM([[IB("🔐 Verify", callback_data="verify")]])
 
 
 async def hide_menu(bot, uid):
-    """Remove the 🔗/💰/💸 buttons from the user's screen (they stay on screen otherwise)."""
+    """Remove an old reply keyboard from the user's screen."""
     m = await safe_send(bot, uid, "🔒", reply_markup=ReplyKeyboardRemove())
     if m:
         try:
             await m.delete()
         except Exception:
             pass
+
+
+async def clean_kb(bot, doc):
+    """Users of the old version may still have the 💰/🔗/💸 keyboard on screen: remove it once, then never again."""
+    if not doc.get("kb_off"):
+        await hide_menu(bot, doc["_id"])
+        await db.users.update_one({"_id": doc["_id"]}, {"$set": {"kb_off": True}})
 
 
 async def gate(bot, uid, doc, fresh=False):
@@ -166,12 +176,10 @@ async def gate(bot, uid, doc, fresh=False):
         return False
     miss = await missing_channels(bot, uid, fresh=fresh)
     if miss:
-        await hide_menu(bot, uid)  # refer / balance / withdraw buttons disappear until ALL channels are joined
         await safe_send(bot, uid, "⚠️ Join all channels below, then tap ✅:", reply_markup=join_kb(miss))
         return False
     if not doc.get("verified"):
-        await safe_send(bot, uid, "✅ Channels joined!\nOpen the app to verify and start:",
-                        reply_markup=verify_kb())
+        await safe_send(bot, uid, "✅ Channels joined!\nTap Verify to continue:", reply_markup=verify_kb())
         return False
     return True
 
@@ -246,53 +254,79 @@ async def claim(kind, key, uid):
         return None if d and d["uid"] == uid else (d or {}).get("uid", -1)
 
 
-async def do_verify(bot, uid, lid, fp):
-    doc = await db.users.find_one({"_id": uid})
-    if not doc:
-        return {"ok": False, "msg": "Send /start to the bot first."}
-    if doc.get("banned"):
-        return {"ok": False, "msg": "⛔ Account blocked."}
-    if doc.get("verified"):
-        return {"ok": True, "msg": "✅ Already verified."}
-    if await missing_channels(bot, uid, fresh=True):
-        return {"ok": False, "msg": "❌ Join all channels first."}
+async def register_device(bot, doc, lid, fp):
+    """Silent one-account-per-device check. Runs once, the first time the Mini App is opened.
+    The referrer is paid only after this check passes. Returns True if the account is fine."""
+    uid = doc["_id"]
     owner = await claim("lid", lid, uid)          # hidden device ID → BLOCKS double accounts
     fp_match = await claim("fp", fp, uid) if fp else None   # fingerprint → only a warning, never blocks
     dup = bool(owner)
     user = await db.users.find_one_and_update(
-        {"_id": uid, "verified": False},
-        {"$set": {"verified": True, "verified_at": now(), "device_dup": dup, "dup_of": owner,
-                  "lid": lid, "fp_flag": fp_match}})
-    if not user:
-        return {"ok": True, "msg": "✅ Already verified."}
+        {"_id": uid, "dev_ok": {"$ne": True}},
+        {"$set": {"dev_ok": True, "device_dup": dup, "dup_of": owner, "lid": lid, "fp_flag": fp_match}})
+    if not user:  # another request finished first
+        cur = await db.users.find_one({"_id": uid}) or {}
+        return not cur.get("device_dup")
     if dup:
-        msg = NO_BONUS
         await notify_admins(bot, f"🚫 Duplicate account: {uid} ({doc['name']}) — first account {owner}\nIf this is a mistake: /undup {uid}")
-    else:
-        await credit_referrer(bot, user)
-        log_event(bot, f"✅ verified: {uid} ({doc['name']}) ref_by={doc.get('ref_by')}")
-        msg = "🎉 Verification complete! You can start earning now."
-        if fp_match:
-            await notify_admins(bot, f"👀 Suspicious (may just be the same phone model): {uid} ({doc['name']}) "
-                                     f"matches {fp_match}. Bonus not blocked. View: /user {uid}")
-    await safe_send(bot, uid, msg, reply_markup=menu_for(uid))
-    return {"ok": not dup, "msg": msg}
+        return False
+    await credit_referrer(bot, user)
+    log_event(bot, f"✅ new member: {uid} ({doc['name']}) ref_by={doc.get('ref_by')}")
+    if fp_match:
+        await notify_admins(bot, f"👀 Suspicious (may just be the same phone model): {uid} ({doc['name']}) "
+                                 f"matches {fp_match}. Bonus not blocked. View: /user {uid}")
+    return True
 
 
-async def api_verify(request):
+VERIFY_FRAMES = [(10, "Checking your account"), (35, "Checking channel membership"), (60, "Securing your profile"),
+                 (85, "Almost there")]
+_verifying = set()
+
+
+def bar(p):
+    return "▰" * (p // 10) + "▱" * (10 - p // 10)
+
+
+async def edit_msg(msg, text, kb=None):
     try:
-        body = await request.json()
+        await msg.edit_text(text, reply_markup=kb)
+    except RetryAfter as e:
+        await asyncio.sleep(e.retry_after + 1)
     except Exception:
-        return web.json_response({"ok": False, "msg": "bad request"}, status=400)
-    user = check_init_data(str(body.get("initData", "")))
-    if not user or "id" not in user:
-        return web.json_response({"ok": False, "msg": "❌ Check failed. Reopen from the bot's button."})
-    lid, fp = str(body.get("lid", "")), str(body.get("fp", ""))
-    if not (16 <= len(lid) <= 64 and lid.isalnum()):
-        return web.json_response({"ok": False, "msg": "❌ Device info missing, please try again."})
-    if not (len(fp) == 64 and fp.isalnum()):
-        fp = ""
-    return web.json_response(await do_verify(request.app["ptb"].bot, int(user["id"]), lid, fp))
+        pass  # "message is not modified" etc.
+
+
+async def on_verify(update: Update, ctx):
+    """🔐 Verify button: live progress inside the chat, no Mini App needed."""
+    q = update.callback_query
+    uid, msg = q.from_user.id, q.message
+    doc = await db.users.find_one({"_id": uid})
+    if not doc:
+        return await q.answer("Send /start first", show_alert=True)
+    if doc.get("banned"):
+        return await q.answer("⛔ Your account is blocked.", show_alert=True)
+    if doc.get("verified"):
+        await q.answer("✅ Already verified")
+        return await edit_msg(msg, "✅ You are verified.\nTap Task to start earning.", task_kb())
+    if uid in _verifying:
+        return await q.answer("⏳ Verifying…")
+    _verifying.add(uid)
+    try:
+        await q.answer()
+        miss = await missing_channels(ctx.bot, uid, fresh=True)
+        if miss:
+            return await edit_msg(msg, "⚠️ Join all channels below, then tap ✅:", join_kb(miss))
+        for p, label in VERIFY_FRAMES:
+            await edit_msg(msg, f"🔐 Verifying your account\n\n{bar(p)}  {p}%\n{label}…")
+            await asyncio.sleep(0.8)
+        await db.users.update_one({"_id": uid, "verified": False, "banned": False},
+                                  {"$set": {"verified": True, "verified_at": now()}})
+        await edit_msg(msg, f"✅ Verification complete\n\n{bar(100)}  100%")
+        await asyncio.sleep(0.9)
+        await edit_msg(msg, "🎉 You are verified!\nTap Task to start earning.", task_kb())
+        log_event(ctx.bot, f"✅ verified: {uid} ({doc['name']})")
+    finally:
+        _verifying.discard(uid)
 
 
 # ======================= Withdraw (manual Binance payment by admin) =======================
@@ -397,14 +431,14 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             if rid != u.id and await db.users.find_one({"_id": rid, "verified": True, "banned": False, "device_dup": False}):
                 ref = rid
         doc = {"_id": u.id, "name": u.full_name, "username": u.username, "ref_by": ref, "verified": False,
-               "device_dup": False, "refs": 0, "wallet": None, "banned": False, "created": now()}
+               "device_dup": False, "refs": 0, "wallet": None, "banned": False, "created": now(), "kb_off": True}
         try:
             await db.users.insert_one(doc)
         except DuplicateKeyError:
             doc = await db.users.find_one({"_id": u.id})
-    await hide_menu(ctx.bot, u.id)
+    await clean_kb(ctx.bot, doc)
     if await gate(ctx.bot, u.id, doc):
-        await update.message.reply_text(f"👋 Welcome {u.first_name}!", reply_markup=menu_for(u.id))
+        await update.message.reply_text(f"👋 Welcome {u.first_name}!\nTap Task to start earning.", reply_markup=task_kb())
 
 
 async def on_check(update: Update, ctx):
@@ -416,34 +450,22 @@ async def on_check(update: Update, ctx):
     doc = await db.users.find_one({"_id": uid})
     if not doc:
         return await safe_send(ctx.bot, uid, "Send /start to begin")
+    try:
+        await q.message.delete()  # keep the chat clean
+    except Exception:
+        pass
     if await gate(ctx.bot, uid, doc):
-        await safe_send(ctx.bot, uid, "✅ All set! Use the menu.", reply_markup=menu_for(uid))
+        await safe_send(ctx.bot, uid, "✅ All set! Tap Task to continue.", reply_markup=task_kb())
 
 
 async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
-    t = update.message.text.strip()
     doc = await db.users.find_one({"_id": uid})
     if not doc:
         return await update.message.reply_text("Send /start to begin")
-
-    if t.startswith("📋") and is_admin(uid):  # admin/owner only: withdraw report
-        text, kb = await wd_report()
-        return await update.message.reply_text(text, reply_markup=kb)
-
-    await hide_menu(ctx.bot, uid)  # remove the old keyboard buttons
+    await clean_kb(ctx.bot, doc)  # removes the old keyboard if it is still on screen
     if await gate(ctx.bot, uid, doc):
-        await update.message.reply_text("Everything is inside the app 👇", reply_markup=menu_for(uid))
-
-
-async def on_chg(update: Update, ctx):
-    q = update.callback_query
-    await q.answer()
-    doc = await db.users.find_one({"_id": q.from_user.id})
-    if not doc or not await gate(ctx.bot, q.from_user.id, doc, fresh=True):
-        return
-    ctx.user_data["await"] = "wallet"
-    await safe_send(ctx.bot, q.from_user.id, WALLET_PROMPT)
+        await update.message.reply_text("Everything is inside the app 👇", reply_markup=task_kb())
 
 
 # ======================= Admin withdraw report =======================
@@ -560,7 +582,8 @@ ADMIN_CMDS = [("admin", "Admin panel"), ("addch", "Add channel"), ("delch", "Rem
               ("settiers", "Withdraw tiers"), ("undup", "Approve blocked account"),
               ("freedevice", "Release device"), ("pause", "Pause campaign"),
               ("resume", "Resume campaign"), ("user", "User info"), ("ban", "Ban"), ("unban", "Unban"), ("broadcast", "Message everyone")]
-OWNER_CMDS = [("admins", "Admin list"), ("adminoff", "Disable admin"), ("adminon", "Enable admin"), ("setpayid", "Deposit Pay ID"), ("setfee", "Ad fee %"), ("setminwd", "Min task withdraw")]
+OWNER_CMDS = [("admins", "Admin list"), ("adminoff", "Disable admin"), ("adminon", "Enable admin"), ("setpayid", "Deposit Pay ID"), ("setfee", "Ad fee %"), ("setminwd", "Min task withdraw"),
+             ("setcheckin", "Daily bonus (0 = off)"), ("setnotify", "New-job alerts on/off")]
 
 
 @admin_only
@@ -572,7 +595,8 @@ async def admin(update, ctx):
         "/setreward 0.018 | /setbudget 18\n/settiers 3,6,10\n"
         "/undup id — approve a wrongly blocked account\n/freedevice id — release that user's phone\n"
         "/withdraws — withdrawal report\n/pause | /resume\n/user id | /ban id | /unban id\n/broadcast — reply to a message\n"
-        "👑 Owner: /admins | /adminoff id | /adminon id | /setpayid id | /setfee 30 | /setminwd 0.5\n\n"
+        "👑 Owner: /admins | /adminoff id | /adminon id | /setpayid id | /setfee 30 | /setminwd 0.5\n"
+        "👑 /setcheckin 0.002 (daily bonus, 0 = off) | /setnotify on|off (new-job alerts)\n\n"
         "💼 Post jobs from the Tasks mini app.\n"
         "⚠️ The bot must be admin in every channel.")
 
@@ -583,7 +607,6 @@ async def announce_channel(bot, ch):
     async for u in db.users.find({"verified": True, "banned": False}, {"_id": 1}):
         if await safe_send(bot, u["_id"], "📢 A new channel was added!\nJoin it and tap ✅ to keep using the bot:", reply_markup=kb):
             n += 1
-            await hide_menu(bot, u["_id"])  # buttons vanish until they join the new channel too
         await asyncio.sleep(0.05)
     await notify_admins(bot, f"📢 New channel link sent to {n} users.")
 
@@ -753,7 +776,7 @@ async def undup(update, ctx):
     if not user:
         return await update.message.reply_text("❌ No such blocked account")
     await credit_referrer(ctx.bot, user)
-    await safe_send(ctx.bot, uid, "✅ Your account is approved. You can start earning.", reply_markup=menu_for(uid))
+    await safe_send(ctx.bot, uid, "✅ Your account is approved. You can start earning.", reply_markup=task_kb())
     await update.message.reply_text(f"✅ {uid} approved (referrer paid if budget allows).")
 
 
@@ -812,7 +835,7 @@ def build_ptb():
         app.add_handler(CommandHandler(name, fn, filters=pv))
     app.add_handler(CommandHandler("broadcast", broadcast, filters=pv, block=False))
     app.add_handler(CallbackQueryHandler(on_check, pattern="^check$"))
-    app.add_handler(CallbackQueryHandler(on_chg, pattern="^chg$"))
+    app.add_handler(CallbackQueryHandler(on_verify, pattern="^verify$"))
     app.add_handler(CallbackQueryHandler(on_wl, pattern=r"^wl:[sadprb]:\d+$"))
     app.add_handler(CallbackQueryHandler(on_wd, pattern=r"^wd:(ok|no):[0-9a-f]{24}$"))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & pv, on_text))
@@ -827,10 +850,6 @@ async def tg_webhook(request):
     ptb = request.app["ptb"]
     await ptb.update_queue.put(Update.de_json(await request.json(), ptb.bot))
     return web.Response(text="ok")
-
-
-async def verify_page(request):
-    return web.FileResponse(os.path.join(HERE, "verify.html"), headers={"Cache-Control": "no-store"})
 
 
 async def health(request):
@@ -855,7 +874,7 @@ async def on_startup(app):
             await ptb.bot.set_my_commands(owner_cmds if a == OWNER_ID else admin_cmds, scope=BotCommandScopeChat(a))
         except Exception as e:
             log.warning("admin menu %s: %s (admin must /start the bot once)", a, e)
-    await ptb.bot.set_chat_menu_button(menu_button=MenuButtonWebApp("Open App", WebAppInfo(f"{BASE_URL}/app")))
+    await ptb.bot.set_chat_menu_button(menu_button=MenuButtonWebApp("Task", WebAppInfo(f"{BASE_URL}/app")))
     for a in ADMIN_IDS:  # admins keep the command menu
         try:
             await ptb.bot.set_chat_menu_button(chat_id=a, menu_button=MenuButtonCommands())
@@ -877,8 +896,6 @@ def main():
         raise SystemExit("RENDER_EXTERNAL_URL/PUBLIC_URL, WEBHOOK_SECRET and OWNER_ID are required")
     app = web.Application(client_max_size=2 * 1024 * 1024)
     app.router.add_post("/webhook", tg_webhook)
-    app.router.add_get("/verify", verify_page)
-    app.router.add_post("/api/verify", api_verify)
     jobs.routes(app)
     app.router.add_get("/", health)
     app.router.add_get("/health", health)
