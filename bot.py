@@ -10,7 +10,7 @@ from bson import ObjectId
 from pymongo.errors import DuplicateKeyError
 from motor.motor_asyncio import AsyncIOMotorClient
 from telegram import (Update, InlineKeyboardButton as IB, InlineKeyboardMarkup as IM, ReplyKeyboardMarkup,
-                      WebAppInfo, ReplyKeyboardRemove, BotCommand, BotCommandScopeChat, BotCommandScopeDefault)
+                      WebAppInfo, ReplyKeyboardRemove, MenuButtonWebApp, MenuButtonCommands, BotCommand, BotCommandScopeChat, BotCommandScopeDefault)
 from telegram.error import RetryAfter
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, ContextTypes, filters
 
@@ -36,7 +36,8 @@ db = AsyncIOMotorClient(MONGO_URI)["referbot"]
 now = lambda: dt.datetime.now(dt.timezone.utc)
 usd = lambda m: f"${m / U:,.3f}"
 is_admin = lambda uid: uid in ADMIN_IDS
-menu_for = lambda uid: ADMIN_MENU if uid in ADMIN_IDS else MENU  # admins/owner get the extra 📋 button
+app_btn = lambda: IB("🚀 Open App", web_app=WebAppInfo(f"{BASE_URL}/app"))
+menu_for = lambda uid: IM([[app_btn()]] + ([[IB("📋 Withdrawal Report", callback_data="wl:s:0")]] if uid in ADMIN_IDS else []))
 
 MENU = ReplyKeyboardMarkup([["💼 Tasks"], ["🔗 Referral Link", "💰 Balance"], ["💸 Withdraw"]], resize_keyboard=True)
 ADMIN_MENU = ReplyKeyboardMarkup([["💼 Tasks"], ["🔗 Referral Link", "💰 Balance"], ["💸 Withdraw"], ["📋 Withdrawal Report"]], resize_keyboard=True)
@@ -144,7 +145,7 @@ def join_kb(chs):
 
 
 def verify_kb():
-    return IM([[IB("✅ Verify", web_app=WebAppInfo(f"{BASE_URL}/verify"))]])
+    return IM([[app_btn()]])
 
 
 async def hide_menu(bot, uid):
@@ -169,7 +170,7 @@ async def gate(bot, uid, doc, fresh=False):
         await safe_send(bot, uid, "⚠️ Join all channels below, then tap ✅:", reply_markup=join_kb(miss))
         return False
     if not doc.get("verified"):
-        await safe_send(bot, uid, "✅ Channels joined!\nNow tap the button below to verify:",
+        await safe_send(bot, uid, "✅ Channels joined!\nOpen the app to verify and start:",
                         reply_markup=verify_kb())
         return False
     return True
@@ -401,6 +402,7 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await db.users.insert_one(doc)
         except DuplicateKeyError:
             doc = await db.users.find_one({"_id": u.id})
+    await hide_menu(ctx.bot, u.id)
     if await gate(ctx.bot, u.id, doc):
         await update.message.reply_text(f"👋 Welcome {u.first_name}!", reply_markup=menu_for(u.id))
 
@@ -429,47 +431,9 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         text, kb = await wd_report()
         return await update.message.reply_text(text, reply_markup=kb)
 
-    live = t.startswith("💸") or bool(ctx.user_data.get("await"))  # money actions: live check; others: 60s cache
-    if not await gate(ctx.bot, uid, doc, fresh=live):  # EVERY channel checked before anything else
-        ctx.user_data.pop("await", None)
-        return
-
-    if ctx.user_data.get("await") and not t.startswith(MENU_WORDS):  # waiting for the user's Pay ID
-        if not (t.isdigit() and 6 <= len(t) <= 15):
-            return await update.message.reply_text("❌ Send a valid Binance Pay ID — digits only.")
-        mode = ctx.user_data.pop("await")
-        await db.users.update_one({"_id": uid}, {"$set": {"wallet": t}})
-        doc["wallet"] = t
-        if mode == "wallet_withdraw":  # first withdraw: save ID and continue straight to the request
-            return await update.message.reply_text(await withdraw(ctx.bot, doc), reply_markup=menu_for(uid))
-        return await update.message.reply_text(f"✅ Pay ID saved: {t}", reply_markup=menu_for(uid))
-    ctx.user_data.pop("await", None)
-
-    s = await S()
-    if t.startswith("💼"):
-        await update.message.reply_text("💼 Complete tasks, advertise and manage your wallet:", reply_markup=IM([[IB("Open Tasks", web_app=WebAppInfo(f"{BASE_URL}/app"))]]))
-    elif t.startswith("🔗"):
-        if doc.get("device_dup"):
-            return await update.message.reply_text(NO_BONUS)
-        await update.message.reply_text(
-            f"🔗 Your referral link:\nhttps://t.me/{ctx.bot.username}?start=r{uid}\n\n"
-            f"{usd(s['reward'])} per successful referral.")
-    elif t.startswith("💰"):
-        bal, _ = await balance_of(uid)
-        text = f"💰 Referral balance: {usd(bal)}\n💼 Task earnings: {usd(doc.get('earn', 0))}\n📣 Ad deposit: {usd(doc.get('dep', 0))}\n👥 Referrals: {doc.get('refs', 0)}"
-        if doc.get("wallet"):
-            text += f"\n👛 Pay ID: {doc['wallet']}"
-        if doc.get("device_dup"):
-            text += f"\n\n{NO_BONUS}"
-        kb = IM([[IB("✏️ Change Pay ID", callback_data="chg")]]) if doc.get("wallet") else None
-        await update.message.reply_text(text, reply_markup=kb)
-    elif t.startswith("💸"):
-        if not doc.get("wallet") and not doc.get("device_dup"):
-            ctx.user_data["await"] = "wallet_withdraw"
-            return await update.message.reply_text(WALLET_PROMPT)
-        await update.message.reply_text(await withdraw(ctx.bot, doc))
-    else:
-        await update.message.reply_text("Choose from the menu below.", reply_markup=menu_for(uid))
+    await hide_menu(ctx.bot, uid)  # remove the old keyboard buttons
+    if await gate(ctx.bot, uid, doc):
+        await update.message.reply_text("Everything is inside the app 👇", reply_markup=menu_for(uid))
 
 
 async def on_chg(update: Update, ctx):
@@ -891,6 +855,12 @@ async def on_startup(app):
             await ptb.bot.set_my_commands(owner_cmds if a == OWNER_ID else admin_cmds, scope=BotCommandScopeChat(a))
         except Exception as e:
             log.warning("admin menu %s: %s (admin must /start the bot once)", a, e)
+    await ptb.bot.set_chat_menu_button(menu_button=MenuButtonWebApp("Open App", WebAppInfo(f"{BASE_URL}/app")))
+    for a in ADMIN_IDS:  # admins keep the command menu
+        try:
+            await ptb.bot.set_chat_menu_button(chat_id=a, menu_button=MenuButtonCommands())
+        except Exception as e:
+            log.warning("menu button %s: %s", a, e)
     await ptb.start()
     await ptb.bot.set_webhook(f"{BASE_URL}/webhook", secret_token=WEBHOOK_SECRET, allowed_updates=Update.ALL_TYPES)
     log.info("Bot started")
