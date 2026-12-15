@@ -112,8 +112,8 @@ _joined_until = {}  # uid -> time until which "joined all channels" is trusted (
 async def missing_channels(bot, uid, fresh=False, strict=False):
     """Channels the user has NOT joined. fresh=True skips the 60s cache.
     strict=True raises CheckError on Telegram errors instead of treating them as 'not joined'."""
-    if not fresh and _joined_until.get(uid, 0) > time.time():
-        return []
+    if uid == OWNER_ID or (not fresh and _joined_until.get(uid, 0) > time.time()):
+        return []  # the owner is never blocked by the join gate
     miss = []
     for ch in await get_channels():
         for _ in range(2):
@@ -171,6 +171,8 @@ async def clean_kb(bot, doc):
 async def gate(bot, uid, doc, fresh=False):
     """True if user may use the bot; otherwise sends the right next step.
     The user must be a member of EVERY channel in db.channels (checked one by one)."""
+    if uid == OWNER_ID:  # the owner has no restrictions: no channels, no verify, never blocked
+        return True
     if doc.get("banned"):
         await safe_send(bot, uid, "⛔ Your account is blocked.")
         return False
@@ -199,6 +201,23 @@ def tier_need(tiers, count):
     return tiers[min(count, len(tiers) - 1)]
 
 
+REF_VERIFIED, REF_PREMIUM = 20, 50  # free badges: 20 referrals → ✔ Verified, 50 referrals → 👑 Premium
+
+
+async def milestone(bot, uid):
+    """Gives the free badge a member has earned by inviting friends. A badge once earned is never taken back."""
+    u = await db.users.find_one({"_id": uid}, {"refs": 1, "badge": 1, "banned": 1})
+    if not u or u.get("banned"):
+        return
+    refs, cur = u.get("refs", 0), u.get("badge") or 0
+    lvl = 2 if refs >= REF_PREMIUM else 1 if refs >= REF_VERIFIED else 0
+    if lvl > cur:
+        r = await db.users.update_one({"_id": uid, "$or": [{"badge": None}, {"badge": {"$lt": lvl}}]}, {"$set": {"badge": lvl}})
+        if r.modified_count:
+            await safe_send(bot, uid, "👑 Congratulations! You invited %d friends and won the Premium badge for free!" % REF_PREMIUM if lvl == 2
+                            else "✔ Congratulations! You invited %d friends and won the Verified badge for free!" % REF_VERIFIED)
+
+
 async def credit_referrer(bot, user):
     rid = user.get("ref_by")
     if not rid:
@@ -224,6 +243,7 @@ async def credit_referrer(bot, user):
         return
     await db.users.update_one({"_id": rid}, {"$inc": {"refs": 1}})
     await safe_send(bot, rid, f"🎉 New verified referral: {user['name']}\n➕ {usd(reward)} added!")
+    await milestone(bot, rid)
 
 
 # ======================= Verification (Mini App) — one account per device =======================
@@ -344,7 +364,8 @@ async def reject_wd(bot, wid, by, reason):
 
 async def withdraw(bot, doc):
     uid = doc["_id"]
-    if doc.get("device_dup"):
+    owner = uid == OWNER_ID  # the owner skips every withdrawal limit
+    if doc.get("device_dup") and not owner:
         return NO_BONUS
     if not doc.get("wallet"):
         return "❌ Set your 👛 Binance Pay ID first."
@@ -354,7 +375,7 @@ async def withdraw(bot, doc):
     if not lock:
         return "⏳ Your request is being processed, please wait."
     try:
-        if await db.withdrawals.find_one({"uid": uid, "status": "pending", "kind": {"$ne": "task"}}):
+        if not owner and await db.withdrawals.find_one({"uid": uid, "status": "pending", "kind": {"$ne": "task"}}):
             return "⏳ Your previous withdrawal is still pending."
         s = await S()
         valid, revoked = [], 0
@@ -372,7 +393,7 @@ async def withdraw(bot, doc):
         except CheckError:
             return "⏳ Could not check channels, please try again later."
         note = f"\n⚠️ {revoked} referral(s) cancelled because they left a channel." if revoked else ""
-        need = tier_need(s["tiers"], await wd_count(uid))
+        need = 1 if owner else tier_need(s["tiers"], await wd_count(uid))
         if len(valid) < need:
             return f"❌ You need {need - len(valid)} more referral(s) to withdraw.{note}"
         amount = sum(r["amount"] for r in valid)
@@ -735,6 +756,8 @@ async def _ban(update, ctx, val):
         uid = int(ctx.args[0])
     except Exception:
         return await update.message.reply_text("Usage: /ban user_id")
+    if uid == OWNER_ID and val:
+        return await update.message.reply_text("❌ The owner can never be blocked")
     await db.users.update_one({"_id": uid}, {"$set": {"banned": val}})
     await update.message.reply_text(f"✅ {uid} {'banned' if val else 'unbanned'}")
 
