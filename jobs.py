@@ -1,5 +1,5 @@
 """Microjob system: tasks, advertiser deposits, task withdrawals (Mini App API + admin buttons)."""
-import os, time, base64, asyncio, datetime as dt
+import os, re, time, base64, asyncio, datetime as dt
 from aiohttp import web
 from bson import ObjectId
 from pymongo.errors import DuplicateKeyError
@@ -7,6 +7,10 @@ from telegram.ext import CommandHandler, CallbackQueryHandler
 
 B = None  # the running bot module
 MIN_REWARD = 5_000
+# 👑 Premium profile gallery. ✔ Verified is only the badge next to the name; every animation below is Premium-only.
+FX = {"shimmer", "glow", "pulse", "rainbow", "fire", "sparkle", "ice", "galaxy", "hearts", "lightning", "matrix", "royal",
+      "aurora", "sunset", "ocean", "neonpink", "glitch", "gold", "toxic", "diamond"}  # 20 animated name effects
+FRAMES = {"spin", "aura", "fire", "neon", "orbit", "ice", "galaxy", "royal"}  # 8 animated avatar frames
 
 
 def money(x):
@@ -148,6 +152,7 @@ async def dashboard():
 
 async def act(bot, u, d):
     db, uid, a, s = B.db, u["_id"], d.get("action"), await B.S()
+    OWN = uid == B.OWNER_ID  # the owner has no limits, cooldowns or join checks
     admin = "jb" in perms_of(s, uid) and (uid == B.OWNER_ID or uid not in s["disabled_admins"])
     if a == "refwithdraw":
         wallet = str(d.get("wallet", "")).strip()
@@ -162,19 +167,19 @@ async def act(bot, u, d):
         key = f"{j['_id']}:{uid}"
         if await db.starts.find_one({"_id": key}):
             return ""
-        if await member(bot, j["chat"], uid):
+        if not OWN and await member(bot, j["chat"], uid):
             return "You are already in this channel, so this task does not count"
         await db.starts.update_one({"_id": key}, {"$set": {"at": B.now()}}, upsert=True)
         return ""
     if a == "submit":
         j = await db.jobs.find_one({"_id": ObjectId(d["job"]), "status": "active", "left": {"$gt": 0}})
-        if not j or j["owner"] == uid:
+        if not j or (j["owner"] == uid and not OWN):
             return "Task not available"
         key, proof, photo = f"{j['_id']}:{uid}", str(d.get("proof", ""))[:300].strip(), None
         if j["type"] == "tg":
-            if not await db.starts.find_one({"_id": key}):
+            if not OWN and not await db.starts.find_one({"_id": key}):
                 return "Tap Open first, then join"
-            if not await member(bot, j["chat"], uid):
+            if not OWN and not await member(bot, j["chat"], uid):
                 return "Join the channel first"
         else:
             if d.get("image"):
@@ -201,7 +206,7 @@ async def act(bot, u, d):
         if len(text) < 10:
             return "Describe the job you want (channel/link, quantity, budget)"
         since = B.now() - dt.timedelta(minutes=10)
-        if u.get("req_at") and u["req_at"].replace(tzinfo=dt.timezone.utc) > since:
+        if not OWN and u.get("req_at") and u["req_at"].replace(tzinfo=dt.timezone.utc) > since:
             return "Your request was already sent. Please wait 10 minutes."
         await db.requests.insert_one({"uid": uid, "name": u.get("name"), "username": u.get("username"), "text": text,
                                       "status": "new", "at": B.now()})
@@ -214,12 +219,12 @@ async def act(bot, u, d):
         kind, title = d.get("type"), str(d.get("title", "")).strip()[:80]
         url, chat = str(d.get("url", "")).strip(), None
         reward, slots = money(d.get("reward")), int(d.get("slots", 0))
-        if not title or kind not in ("tg", "link") or reward < MIN_REWARD or not 0 < slots <= 1_000_000:
+        if not title or kind not in ("tg", "link") or (reward < MIN_REWARD and not OWN) or not 0 < slots <= (10**9 if OWN else 1_000_000):
             return f"Check the title, reward (min {B.usd(MIN_REWARD)}) and quantity"
         if kind == "tg":
             name = "@" + url.rstrip("/").split("/")[-1].lstrip("@")
             c = await bot.get_chat(name)
-            if (await bot.get_chat_member(c.id, bot.id)).status != "administrator":
+            if not OWN and (await bot.get_chat_member(c.id, bot.id)).status != "administrator":
                 return "Add the bot as admin in your channel first"
             chat, url = c.id, f"https://t.me/{c.username}"
         elif not url.startswith("https://"):
@@ -245,7 +250,7 @@ async def act(bot, u, d):
         wallet, amt = str(d.get("wallet", "")).strip(), u.get("earn", 0)
         if not (wallet.isdigit() and 6 <= len(wallet) <= 15):
             return "Enter a valid Binance Pay ID"
-        if amt < s["minwd"]:
+        if amt <= 0 or (amt < s["minwd"] and not OWN):
             return f"Minimum withdrawal is {B.usd(s['minwd'])}"
         if not (await db.users.update_one({"_id": uid, "earn": amt}, {"$inc": {"earn": -amt}, "$set": {"wallet": wallet}})).modified_count:
             return "Please try again"
@@ -268,6 +273,35 @@ async def act(bot, u, d):
             return f"Not enough task earnings. You need {B.usd(cost)}"
         await db.settings.update_one({"_id": "main"}, {"$inc": {"badge_sales": cost}})
         return "👑 Premium badge activated!" if lvl == 2 else "✔ Verified badge activated!"
+    if a == "profile":  # 👑 Premium only: tagline, title, ring colour, app colour, 20 name animations, 8 avatar frames
+        if not OWN and (u.get("badge") or 0) < 2:
+            return "👑 Premium is needed to customise your profile"
+        clean = lambda x, n: re.sub(r"[<>&\"'`\\]", "", re.sub(r"\s+", " ", str(x))).strip()[:n]
+        tag, title = clean(d.get("tag", ""), 40), clean(d.get("title", ""), 14)
+        ring, mine = str(d.get("ring", "")).lower(), str(d.get("mycolor", "")).lower()
+        fx, frame = str(d.get("fx", "")).lower(), str(d.get("frame", "")).lower()
+        hexok = lambda c: bool(re.fullmatch(r"#[0-9a-f]{6}", c))
+        if (ring and not hexok(ring)) or (mine and not hexok(mine)):
+            return "Invalid colour"
+        if (fx and fx not in FX) or (frame and frame not in FRAMES):
+            return "Invalid animation"
+        sets, unsets = {}, {}
+        for k, val in (("tag", tag), ("title", title), ("ring", ring), ("mycolor", mine), ("fx", fx), ("frame", frame)):
+            (sets if val else unsets)[k] = val if val else ""
+        upd = {**({"$set": sets} if sets else {}), **({"$unset": unsets} if unsets else {})}
+        await db.users.update_one({"_id": uid}, upd)
+        return "✅ Your profile is updated"
+    if a == "cpic":  # 👑 Premium: own profile picture / GIF from the phone gallery
+        if not OWN and (u.get("badge") or 0) < 2:
+            return "👑 Premium is needed to upload your own picture"
+        img = str(d.get("img", ""))
+        if not img:
+            await db.users.update_one({"_id": uid}, {"$unset": {"cpic": ""}})
+            return "✅ Picture removed"
+        if len(img) > 200_000 or not re.fullmatch(r"data:image/(jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+", img):
+            return "Use a JPG, PNG, GIF or WebP picture under 150 KB"
+        await db.users.update_one({"_id": uid}, {"$set": {"cpic": img}})
+        return "✅ Picture saved"
     if a == "checkin":
         bonus = s.get("checkin", 0)
         if bonus <= 0:
@@ -496,7 +530,7 @@ async def history(uid):
 
 
 async def extras(uid):
-    return [{"name": (x.get("name") or "User").split()[0], "refs": x["refs"], "badge": x.get("badge", 0)}
+    return [{"name": (x.get("name") or "User").split()[0], "refs": x["refs"], "badge": x.get("badge", 0), "title": x.get("title", "") if x.get("badge") == 2 else "", "fx": x.get("fx", "") if x.get("badge") == 2 else ""}
             async for x in B.db.users.find({"refs": {"$gt": 0}, "banned": False}).sort("refs", -1).limit(10)]
 
 
@@ -512,6 +546,13 @@ async def api(request):
         bot = request.app["ptb"].bot
         if not u:
             return out("Send /start to the bot first.")
+        if u["_id"] == B.OWNER_ID:  # owner: every feature unlocked, always (Premium 👑, verified, never blocked)
+            fix = {k: v for k, v in {"badge": 2, "verified": True, "banned": False, "device_dup": False, "dev_ok": True}.items() if u.get(k) != v}
+            if fix:
+                await B.db.users.update_one({"_id": u["_id"]}, {"$set": fix})
+                u = {**u, **fix}
+        if u.get("refs", 0) >= B.REF_VERIFIED and (u.get("badge") or 0) < (2 if u["refs"] >= B.REF_PREMIUM else 1):
+            await B.milestone(bot, u["_id"])  # free badge earned by inviting friends
         ctx["theme"] = theme_for(await B.S())  # today's colour, shown to everyone
         if u.get("banned") or u.get("device_dup"):
             return out("This account is not eligible.")
@@ -543,11 +584,12 @@ async def api(request):
 
         def view(j):
             return {"id": str(j["_id"]), "type": j["type"], "title": j["title"], "url": j["url"], "reward": j["reward"] / B.U, "left": j["left"], "status": j["status"], "new": is_new(j)}
-        jobs = [view(j) async for j in db.jobs.find({"status": "active", "left": {"$gt": 0}, "owner": {"$ne": uid}, "_id": {"$nin": done}}).sort("at", -1)]
+        jobs = [view(j) async for j in db.jobs.find({"status": "active", "left": {"$gt": 0}, **({} if uid == B.OWNER_ID else {"owner": {"$ne": uid}}), "_id": {"$nin": done}}).sort("at", -1)]
         return out(msg, top=top, support=s.get("support", ""), pic=pic, history=await history(uid), refs=u.get("refs", 0),
                    refbal=(await B.balance_of(uid))[0] / B.U, link=f"https://t.me/{bot.username}?start=r{uid}", jobs=jobs, earn=u.get("earn", 0) / B.U, dep=u.get("dep", 0) / B.U, wallet=u.get("wallet") or "",
                    payid=s["payid"], fee=s["fee"], minwd=s["minwd"] / B.U, admin=B.is_admin(uid),
-                   badge=u.get("badge", 0), pv=s.get("badge_v", 500_000) / B.U, pp=s.get("badge_p", 2_000_000) / B.U,
+                   badge=u.get("badge", 0), rv=B.REF_VERIFIED, rp=B.REF_PREMIUM,
+                   prof={k: u.get(k, "") for k in ("tag", "title", "ring", "mycolor", "fx", "frame")}, cpic=u.get("cpic", "") if u.get("badge") == 2 else "", pv=s.get("badge_v", 500_000) / B.U, pp=s.get("badge_p", 2_000_000) / B.U,
                    checkin=s.get("checkin", 0) / B.U, checked=u.get("checkin") == today(),
                    owner=uid == B.OWNER_ID, perms=sorted(perms_of(s, uid)))
     except Exception as e:
