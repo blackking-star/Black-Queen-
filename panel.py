@@ -31,7 +31,7 @@ async def photos(bot, ids):
 async def people(bot, ids):
     """{str(id): {id, name, un, pic, badge}} for a list of user ids."""
     ids = list(dict.fromkeys(int(i) for i in ids))
-    us = {x["_id"]: x async for x in B.db.users.find({"_id": {"$in": ids}}, {"name": 1, "username": 1, "badge": 1})}
+    us = {x["_id"]: x async for x in B.db.users.find({"_id": {"$in": ids}}, {"name": 1, "username": 1, "badge": 1, "fx": 1})}
 
     async def lookup(i):
         if i not in us:
@@ -43,7 +43,7 @@ async def people(bot, ids):
     await asyncio.gather(*[lookup(i) for i in ids])
     pics = await photos(bot, ids)
     return {str(i): {"id": i, "name": us[i].get("name") or "User", "un": us[i].get("username") or "",
-                     "pic": pics.get(i, ""), "badge": us[i].get("badge", 0)} for i in ids}
+                     "pic": pics.get(i, ""), "badge": us[i].get("badge", 0), "fx": us[i].get("fx", "")} for i in ids}
 
 
 # ======================= Views (read) =======================
@@ -146,7 +146,7 @@ async def v_us(bot, u, d):
             bal, n = await B.balance_of(uid)
             pic = (await photos(bot, [uid]))[uid]
             data["user"] = {"id": uid, "name": doc.get("name") or "User", "un": doc.get("username") or "", "pic": pic,
-                            "badge": doc.get("badge", 0), "verified": bool(doc.get("verified")), "dup": bool(doc.get("device_dup")),
+                            "badge": doc.get("badge", 0), "fx": doc.get("fx", ""), "verified": bool(doc.get("verified")), "dup": bool(doc.get("device_dup")),
                             "dup_of": doc.get("dup_of"), "banned": bool(doc.get("banned")), "refs": doc.get("refs", 0),
                             "ref_by": doc.get("ref_by"), "balance": bal / B.U, "earn": doc.get("earn", 0) / B.U,
                             "wallet": doc.get("wallet") or "", "wds": await B.wd_count(uid), "flag": doc.get("fp_flag")}
@@ -314,6 +314,8 @@ async def w_us(bot, u, d, op, owner):
     except (TypeError, ValueError):
         return "Invalid user"
     if op in ("ban", "unban"):
+        if uid == B.OWNER_ID:
+            return "The owner can never be blocked"
         await db.users.update_one({"_id": uid}, {"$set": {"banned": op == "ban"}})
         return f"✅ {uid} {'banned' if op == 'ban' else 'unbanned'}"
     if op == "undup":
@@ -327,6 +329,22 @@ async def w_us(bot, u, d, op, owner):
     if op == "free":
         r = await db.devices.delete_many({"uid": uid})
         return "✅ Device released" if r.deleted_count else "No device registered for this user"
+    if op == "badge":  # owner only: 0 = none, 1 = Verified ✔, 2 = Premium 👑
+        if not owner:
+            return "Only the owner can give or remove badges"
+        if uid == B.OWNER_ID:
+            return "The owner always keeps the Premium 👑 badge"
+        try:
+            lvl = int(d.get("lvl"))
+        except (TypeError, ValueError):
+            return "Invalid badge"
+        if lvl not in (0, 1, 2):
+            return "Invalid badge"
+        if not (await db.users.update_one({"_id": uid}, {"$set": {"badge": lvl}})).matched_count:
+            return "User not found"
+        names = {0: "removed", 1: "✔ Verified given", 2: "👑 Premium given"}
+        await B.safe_send(bot, uid, {0: "Your badge was removed by the owner.", 1: "✔ The owner gave you the Verified badge!", 2: "👑 The owner gave you the Premium badge!"}[lvl])
+        return f"✅ Badge {names[lvl]} · {uid}"
     if op == "msg":
         if not owner:
             return "Only the owner can message users"
