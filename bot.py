@@ -3,7 +3,7 @@ Refer Bot v7 — force-join, in-chat verification with live % progress, silent o
 tiered withdrawals (3 → 6 → 10), manual Binance payout. Everything (tasks, referral, wallet) lives in the Mini App.
 Deploy: GitHub + Render. DB: MongoDB Atlas.
 """
-import sys, jobs
+import sys, jobs, panel
 import os, json, hmac, hashlib, time, asyncio, logging, datetime as dt
 from urllib.parse import parse_qsl
 from aiohttp import web
@@ -32,7 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 U = 1_000_000  # 1 USDT = 1,000,000 micro (integer math, no float errors)
 DEFAULTS = {"reward": 18_000, "budget": 18 * U, "credited": 0, "paid_out": 0, "active": True,
             "tiers": [3, 6, 10], "disabled_admins": [], "budget_alerted": False, "payid": "", "fee": 30, "minwd": 500_000,
-            "notify": True, "checkin": 0}
+            "notify": True, "checkin": 0, "admins": [], "perms": {}, "brand": "#e0a526", "brand_mode": "daily"}
 
 db = AsyncIOMotorClient(MONGO_URI)["referbot"]
 now = lambda: dt.datetime.now(dt.timezone.utc)
@@ -384,10 +384,9 @@ async def withdraw(bot, doc):
         if m.modified_count != len(ids):
             await reject_wd(bot, wid, 0, "ledger mismatch")
             return "❌ Something went wrong, please try again."
-        kb = IM([[IB("✅ Paid", callback_data=f"wd:ok:{wid}"), IB("❌ Reject", callback_data=f"wd:no:{wid}")]])
         await notify_admins(bot, f"💸 New withdrawal request\nUser: {doc['name']} (@{doc.get('username')})\nID: {uid}\n"
                                  f"Amount: {usd(amount)} USDT\nBinance Pay ID: {doc['wallet']}\nReferrals: {len(ids)}\n\n"
-                                 "Send the money to this ID with Binance Pay first, then tap ✅ Paid.", reply_markup=kb)
+                                 "Pay it with Binance Pay, then mark it Paid in Task → Admin → Review.", reply_markup=task_kb())
         return f"✅ {usd(amount)} withdrawal requested. An admin will review it and pay your Binance Pay.{note}"
     finally:
         await db.users.update_one({"_id": uid}, {"$unset": {"wd_lock": ""}})
@@ -861,25 +860,20 @@ async def on_startup(app):
     app["ptb"] = ptb
     await ptb.initialize()
     await db.settings.update_one({"_id": "main"}, {"$setOnInsert": DEFAULTS}, upsert=True)
+    ADMIN_IDS.update(int(x) for x in (await S(True)).get("admins", []))  # admins added from the app
     await db.referrals.create_index([("referrer", 1), ("status", 1)])
     await db.referrals.create_index("wd")
     await db.withdrawals.create_index([("uid", 1), ("status", 1)])
     await db.users.create_index([("refs", -1)])
     await db.devices.create_index("uid")
     await ptb.bot.set_my_commands([BotCommand("start", "Start the bot")], scope=BotCommandScopeDefault())
-    admin_cmds = [BotCommand("start", "Start the bot")] + [BotCommand(a, b) for a, b in ADMIN_CMDS]
-    owner_cmds = admin_cmds + [BotCommand(a, b) for a, b in OWNER_CMDS]
-    for a in ADMIN_IDS:  # admin commands visible ONLY to admins
-        try:
-            await ptb.bot.set_my_commands(owner_cmds if a == OWNER_ID else admin_cmds, scope=BotCommandScopeChat(a))
-        except Exception as e:
-            log.warning("admin menu %s: %s (admin must /start the bot once)", a, e)
     await ptb.bot.set_chat_menu_button(menu_button=MenuButtonWebApp("Task", WebAppInfo(f"{BASE_URL}/app")))
-    for a in ADMIN_IDS:  # admins keep the command menu
+    for a in ADMIN_IDS:  # admins get the same clean bot as everyone: no command menu, everything lives in the app
         try:
-            await ptb.bot.set_chat_menu_button(chat_id=a, menu_button=MenuButtonCommands())
+            await ptb.bot.delete_my_commands(scope=BotCommandScopeChat(a))
+            await ptb.bot.set_chat_menu_button(chat_id=a, menu_button=MenuButtonWebApp("Task", WebAppInfo(f"{BASE_URL}/app")))
         except Exception as e:
-            log.warning("menu button %s: %s", a, e)
+            log.warning("admin chat setup %s: %s", a, e)
     await ptb.start()
     await ptb.bot.set_webhook(f"{BASE_URL}/webhook", secret_token=WEBHOOK_SECRET, allowed_updates=Update.ALL_TYPES)
     log.info("Bot started")
@@ -891,7 +885,7 @@ async def on_cleanup(app):
 
 
 def main():
-    jobs.B = sys.modules[__name__]
+    jobs.B = panel.B = sys.modules[__name__]
     if not BASE_URL or not WEBHOOK_SECRET or not OWNER_ID:
         raise SystemExit("RENDER_EXTERNAL_URL/PUBLIC_URL, WEBHOOK_SECRET and OWNER_ID are required")
     app = web.Application(client_max_size=2 * 1024 * 1024)
