@@ -36,9 +36,56 @@ input[type=checkbox]{width:22px;min-height:22px;height:22px;margin:0;padding:0;a
 @keyframes glow{0%{box-shadow:0 0 0 0 var(--sh)}45%{box-shadow:0 0 40px 10px var(--sh)}100%{box-shadow:0 0 0 0 transparent}}.flash .bal,.flash header i,.flash .dot{animation:glow 1.5s ease}
 .shot{width:100%;border-radius:14px;margin-top:8px}.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--b);font-size:13px}.kv span:first-child{color:var(--m)}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:9;padding:12px 16px;border-radius:16px;background:var(--bg);border:1px solid var(--g);box-shadow:0 10px 30px #000a;text-align:center;font-weight:600;opacity:0;transform:translateY(10px);pointer-events:none;transition:.25s}#toast.on{opacity:1;transform:none}
+.pal{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0 4px}.pc{min-height:0;height:auto;padding:8px 4px 6px;margin:0;border-radius:14px;border:2px solid transparent;background:var(--c2);color:var(--tx);font-size:10.5px;font-weight:700;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:6px}.pc i{display:block;width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff40,0 3px 10px #0004}.pc.on{border-color:var(--g);box-shadow:0 0 0 3px var(--sh)}.pc.on i::after{content:'✓';display:grid;place-items:center;height:100%;color:#fff;font-size:16px;text-shadow:0 1px 3px #0008}.modeTag{display:inline-block;margin:4px 0 8px;padding:3px 11px;border-radius:99px;font-size:12px;font-weight:700;background:var(--c2);border:1px solid var(--g);color:var(--g)}
+.pbar{height:8px;border-radius:99px;background:var(--c2);border:1px solid var(--b);overflow:hidden;margin:2px 0 10px}.pbar i{display:block;height:100%;background:var(--a);border-radius:99px;transition:width .6s}.ttl{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;font-size:10.5px;font-weight:800;vertical-align:middle;color:var(--g);border:1px solid var(--g);background:var(--c2)}.glow{animation:gl 2.4s ease-in-out infinite}@keyframes gl{50%{box-shadow:0 0 30px var(--sh),0 0 6px var(--g)}}.lbp{background:linear-gradient(90deg,var(--sh),transparent);border-radius:10px;padding-left:6px}.lk{opacity:.55}
+.nm{display:inline-block;font-weight:800}.sd{display:inline-block;margin-left:3px}
+.fx-shimmer,.fx-royal,.fx-sparkle,.fx-rainbow,.fx-fire,.fx-ice,.fx-galaxy,.fx-hearts,.fx-aurora,.fx-sunset,.fx-ocean,.fx-neonpink,.fx-gold,.fx-toxic,.fx-diamond{background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:mv 3s linear infinite}
+.fx-shimmer{background-image:linear-gradient(90deg,#b8791a,#ffe9a3,#e0a526,#fff6d6,#b8791a);}
+.fx-royal{background-image:linear-gradient(90deg,#b8791a,#ffe9a3,#e0a526,#fff6d6,#b8791a);}
+.fx-sparkle{background-image:linear-gradient(90deg,#e0a526,#fff,#ffd36b,#fff,#e0a526);animation-duration:2.2s}
+.fx-rainbow{background-image:linear-gradient(90deg,#ff5f6d,#ffc371,#fff36b,#5ff281,#5ac8fa,#a78bfa,#ff5f6d);animation-duration:4s}
+.fx-fire{background-image:linear-gradient(90deg,#ff3d00,#ffb300,#fff176,#ff6d00,#ff3d00);animation-duration:2s;filter:drop-shadow(0 0 5px #ff6d0088)}
+.fx-ice{background-image:linear-gradient(90deg,#38bdf8,#e0f7ff,#7dd3fc,#fff,#38bdf8);}
+.fx-galaxy{background-image:linear-gradient(90deg,#7c3aed,#60a5fa,#f0abfc,#818cf8,#7c3aed);animation-duration:5s;filter:drop-shadow(0 0 5px #7c3aed88)}
+.fx-hearts{background-image:linear-gradient(90deg,#fb7185,#f9a8d4,#f43f5e,#fbcfe8,#fb7185);}
+.fx-aurora{background-image:linear-gradient(90deg,#34d399,#22d3ee,#a78bfa,#34d399,#4ade80);animation-duration:5s;filter:drop-shadow(0 0 5px #34d39966)}
+.fx-sunset{background-image:linear-gradient(90deg,#f97316,#ec4899,#8b5cf6,#f97316);animation-duration:4s}
+.fx-ocean{background-image:linear-gradient(90deg,#0ea5e9,#22d3ee,#2dd4bf,#3b82f6,#0ea5e9);animation-duration:3.5s}
+.fx-neonpink{background-image:linear-gradient(90deg,#ff2bd6,#00e5ff,#ff2bd6);animation:mv 2.5s linear infinite,hue 6s linear infinite;filter:drop-shadow(0 0 6px #ff2bd6aa)}
+.fx-gold{background-image:linear-gradient(90deg,#8a5a00,#ffd45a,#fff3b0,#c58a12,#8a5a00);animation-duration:3.5s;filter:drop-shadow(0 1px 2px #0006)}
+.fx-toxic{background-image:linear-gradient(90deg,#a3e635,#22c55e,#facc15,#a3e635);animation-duration:2.6s;filter:drop-shadow(0 0 6px #84cc1688)}
+.fx-diamond{background-image:linear-gradient(90deg,#9be7ff,#fff,#c4b5fd,#fff,#9be7ff);animation-duration:2.4s;filter:drop-shadow(0 0 6px #9be7ff99)}
+.fx-glow{color:var(--g);animation:gw 1.8s ease-in-out infinite alternate}
+.fx-pulse{color:var(--g);animation:pl 1.6s ease-in-out infinite}
+.fx-lightning{color:#fde047;animation:lt 2.2s infinite}
+.fx-matrix{color:#22c55e;font-family:ui-monospace,Menlo,monospace;text-shadow:0 0 6px #22c55e;animation:mx 2.4s steps(1) infinite}
+.fx-glitch{color:var(--tx);animation:gc 2.8s steps(1) infinite}
+@keyframes mv{to{background-position:-220% 0}}@keyframes hue{to{filter:hue-rotate(360deg) drop-shadow(0 0 6px #ff2bd6aa)}}
+@keyframes gw{from{text-shadow:0 0 2px var(--g)}to{text-shadow:0 0 14px var(--g),0 0 3px var(--g)}}
+@keyframes pl{50%{transform:scale(1.07);opacity:.82}}
+@keyframes lt{0%,86%,100%{text-shadow:0 0 4px #fde047}88%,92%{text-shadow:0 0 18px #fff,0 0 30px #facc15;color:#fff}90%{text-shadow:none}}
+@keyframes mx{0%,100%{transform:none}30%{transform:translateX(1px);text-shadow:-2px 0 #ef4444,2px 0 #38bdf8}33%{transform:none}70%{transform:translateX(-1px);text-shadow:2px 0 #ef4444,-2px 0 #38bdf8}73%{transform:none}}
+@keyframes gc{0%,100%{transform:none;text-shadow:none}10%{transform:translateX(-2px) skewX(-6deg);text-shadow:2px 0 #ff2bd6,-2px 0 #00e5ff}12%{transform:none;text-shadow:none}55%{transform:translateX(2px);text-shadow:-2px 0 #ff2bd6,2px 0 #00e5ff}57%{transform:none;text-shadow:none}}
+.a-float{animation:af 2.2s ease-in-out infinite}.a-flick{animation:ak 1s ease-in-out infinite alternate}.a-twinkle{animation:at 1.4s ease-in-out infinite}.a-bounce{animation:ab 1.2s ease-in-out infinite}.a-flash{animation:af2 2.2s infinite}.a-spin{animation:as 5s linear infinite}
+@keyframes af{50%{transform:translateY(-4px) scale(1.15)}}@keyframes ak{from{transform:scale(.9) rotate(-6deg);opacity:.8}to{transform:scale(1.2) rotate(6deg);opacity:1}}
+@keyframes at{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.25);opacity:1}}@keyframes ab{50%{transform:translateY(-5px) rotate(-8deg)}}
+@keyframes af2{0%,86%,100%{opacity:1}88%{opacity:0}90%{opacity:1;transform:scale(1.4)}92%{opacity:.2}}@keyframes as{to{transform:rotate(360deg)}}
+.fxg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.fg4{grid-template-columns:repeat(4,1fr)}.fxb{min-height:0;margin:0;padding:10px 6px;border-radius:14px;border:2px solid transparent;background:var(--c2);color:var(--tx);font-size:14px;display:flex;flex-direction:column;align-items:center;gap:4px}.fxb small{font-size:10.5px}.fxb.on{border-color:var(--g);box-shadow:0 0 0 3px var(--sh)}.fxb:disabled{opacity:.55}
+.avw{position:relative;display:inline-flex;flex:none;border-radius:50%}.avw>i,.avw>.avc{position:relative;z-index:1}.avw::before,.avw::after{pointer-events:none;position:absolute;border-radius:50%}header .avw{margin:6px}
+.avc{display:block;width:100%;height:100%;border-radius:50%;background:var(--a);border:2px solid var(--g)}.avw.sm{width:44px;height:44px;margin:6px}
+.af-spin::before{content:'';inset:-5px;background:conic-gradient(#ff5f6d,#ffc371,#5ff281,#5ac8fa,#a78bfa,#ff5f6d);animation:as 3s linear infinite}
+.af-aura::before{content:'';inset:-9px;background:radial-gradient(circle,var(--g),transparent 68%);animation:au 2s ease-in-out infinite}
+.af-fire::before{content:'';inset:-5px;background:conic-gradient(#ff3d00,#ffb300,#fff176,#ff3d00,#ff6d00,#ff3d00);animation:as 1.6s linear infinite;box-shadow:0 0 16px #ff6d00aa}
+.af-neon::before{content:'';inset:-5px;background:linear-gradient(135deg,#00f5ff,#ff00e5);animation:hue2 3s linear infinite;box-shadow:0 0 18px #00f5ff88}
+.af-orbit::before{content:'';inset:-5px;border:2px dashed var(--g);animation:as 9s linear infinite}.af-orbit::after{content:'';inset:-7px;background:radial-gradient(circle at 50% 0,var(--g) 0 4px,transparent 5px);animation:as 2.4s linear infinite}
+.af-ice::before{content:'';inset:-5px;background:conic-gradient(#e0f7ff,#38bdf8,#fff,#7dd3fc,#e0f7ff);animation:as 6s linear infinite;box-shadow:0 0 14px #7dd3fcaa}
+.af-galaxy::before{content:'';inset:-5px;background:conic-gradient(#7c3aed,#60a5fa,#f0abfc,#4c1d95,#7c3aed);animation:as 5s linear infinite;box-shadow:0 0 16px #7c3aedaa}
+.af-royal::before{content:'';inset:-5px;background:conic-gradient(#8a5a00,#ffd45a,#fff3b0,#c58a12,#8a5a00);animation:as 4s linear infinite;box-shadow:0 0 14px #e0a52688}.af-royal::after{content:'👑';left:50%;top:-17px;font-size:17px;transform:translateX(-50%);animation:cr 1.6s ease-in-out infinite;z-index:2}
+@keyframes au{0%,100%{transform:scale(.88);opacity:.55}50%{transform:scale(1.08);opacity:1}}@keyframes hue2{to{filter:hue-rotate(360deg)}}@keyframes cr{50%{transform:translate(-50%,-4px)}}
+@media (prefers-reduced-motion:reduce){.nm,.sd,.avw::before,.avw::after{animation:none!important}}
 </style></head><body>
 <div id="gate" class="c" hidden></div>
-<header><i id="av">★</i><div><b id="hi">Welcome</b><small id="un">Complete tasks. Earn USDT.</small></div><button class="ic" onclick="$('theme').hidden=!$('theme').hidden" aria-label="Theme">🎨</button></header>
+<header><div class="avw" id="avw"><i id="av">★</i></div><div><b id="hi">Welcome</b><small id="un">Complete tasks. Earn USDT.</small></div><button class="ic" onclick="$('theme').hidden=!$('theme').hidden" aria-label="Theme">🎨</button></header>
 <div id="cday" class="cd" hidden></div>
 <div id="theme" class="c" hidden><h2>🎨 Appearance</h2><small>Choose how the app looks for you.</small><div class="chips" id="mdr"></div>
 </div>
@@ -48,6 +95,7 @@ input[type=checkbox]{width:22px;min-height:22px;height:22px;margin:0;padding:0;a
 <section id="wal" hidden><div class="c"><h2>Withdraw task earnings</h2><div id="min"></div><input id="wallet" inputmode="numeric" placeholder="Your Binance Pay ID"><button onclick="ask('Withdraw all task earnings?','withdraw',{wallet:v('wallet')})">Withdraw all</button><small>Leaving a joined channel within 30 days removes that reward.</small></div>
 <div class="c"><h2>Withdraw referral earnings</h2><input id="rw" inputmode="numeric" placeholder="Your Binance Pay ID"><button onclick="ask('Withdraw referral earnings?','refwithdraw',{wallet:v('rw')})">Withdraw</button></div></section>
 <section id="me" hidden><div class="c"><h2>✨ Badges</h2><small>Buy a badge with your task earnings. It shows next to your name inside the app.</small><div id="bdg"></div></div>
+<div class="c" id="prof"></div>
 <div class="c"><h2>Invite friends</h2><div id="ref" class="m"></div><div class="row"><button class="alt" style="flex:1" onclick="copy()">Copy link</button><button style="flex:1" onclick="share()">Share</button></div><small>You earn for every friend who joins and verifies.</small></div>
 <div class="c"><h2>Top referrers</h2><div id="top"></div></div>
 <div class="c"><h2>Recent activity</h2><div id="hist"></div></div>
@@ -75,14 +123,46 @@ async function fingerprint(){try{const n=navigator;
 let DEV;async function dev(){if(!DEV)DEV={lid:deviceId(),fp:await fingerprint()};return DEV}
 // ---------- theme: Auto / Light / Dark / Night (each person) + one brand colour chosen by the owner (everyone) ----------
 const TH={mode:'auto'},MODES=[['auto','🌗 Auto'],['light','☀️ Light'],['dark','🌑 Dark'],['night','🌌 Night']];
-let BRAND='#e0a526';const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+let PERS='',PF={},UN0=null,CP='';let BRAND='#e0a526';const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 try{Object.assign(TH,JSON.parse(localStorage.getItem('th')||'{}'));BRAND=localStorage.getItem('brand')||BRAND}catch(e){}
 if(!MODES.some(m=>m[0]===TH.mode))TH.mode='auto';
+const PALETTE=[['#e0a526','Royal Gold'],['#f5c518','Sunrise Yellow'],['#ff8a3d','Amber Sunset'],['#f97316','Tangerine'],['#ef4444','Crimson'],['#f43f5e','Ruby Rush'],['#e11d74','Raspberry'],['#ec4899','Rose Pink'],['#d946ef','Orchid Dream'],['#a855f7','Amethyst'],['#8b5cf6','Royal Violet'],['#6366f1','Indigo Night'],['#3b82f6','Azure Trust'],['#0ea5e9','Sky Horizon'],['#06b6d4','Ocean Calm'],['#14b8a6','Teal Lagoon'],['#10b981','Emerald Growth'],['#22c55e','Fresh Green'],['#84cc16','Lime Zest'],['#a3e635','Spring Leaf'],['#c08457','Copper Bronze'],['#b45309','Burnt Sienna'],['#94a3b8','Platinum Steel'],['#e5e7eb','Pearl Silver']];
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),rgb=a=>'#'+a.map(x=>Math.round(Math.max(0,Math.min(255,x))).toString(16).padStart(2,'0')).join(''),mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),lum=a=>(.299*a[0]+.587*a[1]+.114*a[2])/255;
 function applyBrand(h){if(!/^#[0-9a-f]{6}$/i.test(h||''))return;const was=BRAND;BRAND=h;if(was.toLowerCase()!==h.toLowerCase()){document.body.classList.add('flash');setTimeout(()=>document.body.classList.remove('flash'),1600)}try{localStorage.setItem('brand',h)}catch(e){}
 const c=hx(h),W=[255,255,255],K=[0,0,0],light=document.documentElement.dataset.mode==='light',st=document.documentElement.style;
 st.setProperty('--a',`linear-gradient(135deg,${rgb(mix(c,W,.32))},${h} 55%,${rgb(mix(c,K,.32))})`);st.setProperty('--g',rgb(light?mix(c,K,.32):mix(c,W,.38)));
-st.setProperty('--bt',lum(c)>.62?'#16120a':'#fff');st.setProperty('--sh',h+'55');st.setProperty('--glow1',h+'33');st.setProperty('--bal',`linear-gradient(135deg,${h},${rgb(mix(c,K,.3))})`)}
+st.setProperty('--bt',lum(c)>.62?'#16120a':'#fff');st.setProperty('--sh',h+'55');st.setProperty('--glow1',h+'33');st.setProperty('--bal',`linear-gradient(135deg,${rgb(mix(c,W,.12))},${h} 45%,${rgb(mix(c,K,.38))})`)}
+const FX=[['shimmer','Gold Shimmer','','' ],['glow','Neon Glow','',''],['pulse','Soft Pulse','',''],['rainbow','Rainbow','🌈','a-float'],['fire','Inferno','🔥','a-flick'],['sparkle','Stardust','✨','a-twinkle'],['ice','Frost','❄️','a-spin'],['galaxy','Galaxy','⭐','a-twinkle'],['hearts','Love','💖','a-float'],['lightning','Thunder','⚡','a-flash'],['matrix','Matrix','👾','a-bounce'],['royal','Royal','👑','a-bounce'],['aurora','Aurora','🌌','a-twinkle'],['sunset','Sunset','🌅','a-float'],['ocean','Ocean','🌊','a-float'],['neonpink','Cyber Neon','💠','a-spin'],['glitch','Glitch','👁️','a-flash'],['gold','Liquid Gold','🪙','a-bounce'],['toxic','Toxic','☣️','a-spin'],['diamond','Diamond','💎','a-twinkle']];
+const FR=[['spin','Rainbow Spin'],['aura','Golden Aura'],['fire','Fire Ring'],['neon','Neon Wave'],['orbit','Orbit'],['ice','Frost Ring'],['galaxy','Galaxy Ring'],['royal','Royal Crown']];
+const fxOf=(b,k)=>(b||0)>=2&&FX.some(x=>x[0]===k)?k:'';
+const nm=(n,k)=>{const f=FX.find(x=>x[0]===k);return f?`<span class="nm fx-${k}">${esc(n)}</span>${f[2]?`<span class="sd ${f[3]}">${f[2]}</span>`:''}`:esc(n)};
+const ttl=t=>t?`<span class="ttl">${esc(t)}</span>`:'';
+function setP(k,h){PF[k]=h;if(k==='fx'&&D)$('hi').innerHTML=nm(NAME,h)+bdg(D.badge)+(D.badge==2?ttl(D.prof&&D.prof.title):'');if(k==='frame')$('avw').className='avw'+(h?' af-'+h:'');if(k==='ring')$('av').style.borderColor=h;else if(k==='mycolor')applyBrand(h||(D&&D.brand)||BRAND);document.querySelectorAll('#prof [data-k="'+k+'"]').forEach(b=>b.classList.toggle('on',b.dataset.v===h))}
+function pickPic(f){if(!f)return;const r=new FileReader();r.onload=()=>{const raw=r.result;if(/^data:image\/(gif|webp)/.test(raw)&&raw.length<=190000){api('cpic',{img:raw});return}
+const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,256,256);api('cpic',{img:c.toDataURL('image/jpeg',.85)})};im.onerror=()=>toast('Could not read this image');im.src=raw};r.readAsDataURL(f)}
+function drawProf(d){const e=$('prof');if(!e)return;const lv=d.badge||0,pm=lv==2,p=pm?(d.prof||{}):{};PERS=p.mycolor||'';applyBrand(PERS||d.brand||BRAND);
+if(UN0===null)UN0=$('un').textContent;$('av').style.borderColor=p.ring||'';$('avw').className='avw'+(p.frame?' af-'+p.frame:'');
+$('un').textContent=p.tag||UN0;CP=pm&&d.cpic||'';if(CP)photo(CP);
+if(document.activeElement&&e.contains(document.activeElement))return;
+PF={ring:p.ring||'',mycolor:p.mycolor||'',fx:fxOf(lv,p.fx),frame:p.frame||''};
+const bar=(l,m)=>`<div class="kv"><span>${l}</span><span>${Math.min(d.refs,m)}/${m}</span></div><div class="pbar"><i style="width:${Math.min(100,d.refs/m*100)}%"></i></div>`;
+const sw=(k,list)=>`<div class="pal">${list.map(x=>`<button class="pc ${PF[k]===x[0]?'on':''}" data-k="${k}" data-v="${x[0]}" onclick="setP('${k}','${x[0]}')"><i style="background:${x[0]}"></i>${x[1]}</button>`).join('')}</div>`;
+const N=NAME||'Your name',dis=pm?'':'disabled';
+e.innerHTML=`<h2>🎁 Win badges for free</h2><small>Invite friends. Reach the goal and the badge is yours for free, forever.</small>
+${bar('✔ Verified · invite '+d.rv,d.rv)}${bar('👑 Premium · invite '+d.rp,d.rp)}<button class="alt" onclick="share()">📨 Invite friends</button>
+<h2 style="margin-top:16px">👑 Premium profile studio</h2>
+<small>${pm?'Make your profile one of a kind. Tap to preview, then press Save.':'✔ Verified is the badge next to your name. Premium unlocks the full animated profile below — preview it here.'}</small>
+<small style="margin-top:10px;display:block">✨ Name animations (${FX.length})</small>
+<div class="fxg"><button class="fxb ${PF.fx?'':'on'}" data-k="fx" data-v="" ${dis} onclick="setP('fx','')">${esc(N)}<small>None</small></button>${FX.map(f=>`<button class="fxb ${PF.fx===f[0]?'on':''}" data-k="fx" data-v="${f[0]}" ${dis} onclick="setP('fx','${f[0]}')">${nm(N,f[0])}<small>${pm?f[1]:'🔒 '+f[1]}</small></button>`).join('')}</div>
+<small>🖼 Animated avatar frames (${FR.length})</small>
+<div class="fxg fg4"><button class="fxb ${PF.frame?'':'on'}" data-k="frame" data-v="" ${dis} onclick="setP('frame','')"><div class="avw sm"><span class="avc"></span></div><small>None</small></button>${FR.map(f=>`<button class="fxb ${PF.frame===f[0]?'on':''}" data-k="frame" data-v="${f[0]}" ${dis} onclick="setP('frame','${f[0]}')"><div class="avw sm af-${f[0]}"><span class="avc"></span></div><small>${f[1]}</small></button>`).join('')}</div>
+<div class="${pm?'':'lk'}"><small>📷 Your own profile picture or GIF ${pm?'':'🔒 Premium'}</small>
+${pm?`<input type="file" id="cpf" accept="image/*" hidden onchange="pickPic(this.files[0])"><div class="row"><button style="flex:1" onclick="$('cpf').click()">🖼 Upload from gallery</button>${CP?`<button class="bad" style="flex:1" onclick="api('cpic',{img:''})">✖ Remove</button>`:''}</div><small>GIFs under 140 KB keep their animation. Other pictures are resized automatically.</small>`:''}
+<small>Tagline under your name ${pm?'':'🔒'}</small><input id="pt" maxlength="40" value="${esc(p.tag||'')}" placeholder="e.g. Earning daily 💸" ${dis}>
+<small>Your title (shows in the leaderboard) ${pm?'':'🔒'}</small><input id="ptl" maxlength="14" value="${esc(p.title||'')}" placeholder="e.g. Boss 🔥" ${dis}>
+<small>Avatar ring colour ${pm?'':'🔒'}</small>${pm?sw('ring',PALETTE):''}
+<small>Your own app colour (only you see it) ${pm?'':'🔒'}</small>${pm?sw('mycolor',PALETTE)+`<button class="alt" onclick="setP('mycolor','')">↩ Use the daily colour</button>`:''}</div>
+${pm?`<button onclick="api('profile',{tag:v('pt'),title:v('ptl'),ring:PF.ring,mycolor:PF.mycolor,fx:PF.fx,frame:PF.frame})">💾 Save my profile</button>`:''}`}
 function setTh(k,x){TH[k]=x;applyTh()}
 function applyTh(){const r=document.documentElement;r.dataset.mode=TH.mode==='auto'?(tg.colorScheme==='light'?'light':'dark'):TH.mode;try{localStorage.setItem('th',JSON.stringify(TH))}catch(e){}
 $('mdr').innerHTML=MODES.map(m=>`<button class="${TH.mode===m[0]?'':'alt'}" onclick="setTh('mode','${m[0]}')">${m[1]}</button>`).join('');
@@ -96,7 +176,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D)api('ho
 const me=tg.initDataUnsafe?.user,NAME=me?[me.first_name,me.last_name].filter(Boolean).join(' '):'';
 const bdg=l=>l==2?'<span class="bd p">👑 Premium</span>':l==1?'<span class="bd v">✔ Verified</span>':'';
 if(me){$('hi').textContent=NAME;$('av').textContent=[...me.first_name][0];$('un').textContent=(me.username?'@'+me.username+' · ':'')+'ID '+me.id;if(me.photo_url)photo(me.photo_url)}
-function photo(u){const i=new Image();i.onload=()=>$('av').replaceChildren(i);i.src=u}
+function photo(u){const i=new Image();i.onload=()=>$('av').replaceChildren(i);i.src=CP||u}
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.className='on';clearTimeout(tt);tt=setTimeout(()=>t.className='',3200)}
 const SEC=['earn','ads','wal','me','adm'];
 const show=n=>SEC.forEach(i=>{$(i).hidden=i!==n;$('n-'+i).className=i===n?'on':''});
@@ -109,7 +189,7 @@ function copy(){navigator.clipboard.writeText(D.link).then(()=>toast('Link copie
 function share(){D&&tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(D.link)+'&text='+encodeURIComponent('Join me and earn USDT'))}
 async function api(action,data={}){if(busy)return;busy=true;document.body.style.cursor='wait';
 try{const d=await(await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,action,...await dev(),...data})})).json();
-if(d.brand){applyBrand(d.brand);dayBanner(d)}if(d.need)lock(d);else if(d.view)renderAdm(d.view,d.data);else if(d.jobs){unlock();draw(d)}else if(!D)$('bal').textContent=d.msg;
+if(d.brand){applyBrand(PERS||d.brand);dayBanner(d)}if(d.need)lock(d);else if(d.view)renderAdm(d.view,d.data);else if(d.jobs){unlock();draw(d)}else if(!D)$('bal').textContent=d.msg;
 if(d.msg)toast(d.msg)}catch(e){toast('Network error, please try again.')}finally{busy=false;document.body.style.cursor=''}}
 function lock(d){document.querySelectorAll('section,nav,#bal').forEach(e=>e.style.display='none');$('gate').hidden=false;
 if(d.need==='verify'){$('gate').innerHTML='<h2>Verification needed</h2><small>Go back to the bot chat, tap 🔐 Verify, then open Task again.</small><button onclick="tg.close()">Back to bot</button>';return}
@@ -118,11 +198,11 @@ d.channels.forEach((c,i)=>$('ch'+i).onclick=()=>tg.openTelegramLink(c.link))}
 function unlock(){$('gate').hidden=true;document.querySelectorAll('section,nav,#bal').forEach(e=>e.style.display='')}
 // ---------- member screens ----------
 function draw(d){D=d;$('ci').hidden=!(d.checkin>0);if(d.checkin>0){$('cit').textContent='Come back every day for a bonus';$('cib').disabled=d.checked;$('cib').textContent=d.checked?'✓ Checked in today':'Claim +'+m3(d.checkin)}
-if(NAME)$('hi').innerHTML=esc(NAME)+bdg(d.badge);
+if(NAME)$('hi').innerHTML=nm(NAME,fxOf(d.badge,d.prof&&d.prof.fx))+bdg(d.badge)+(d.badge==2?ttl(d.prof&&d.prof.title):'');
 {const own=(l,t)=>d.badge>=l?'<button disabled>Owned</button>':`<button onclick="ask('Buy this badge from your task earnings?','buybadge',{tier:'${t}'})">${m3(l==2&&d.badge?d.pp-d.pv:l==1?d.pv:d.pp)}</button>`;
-$('bdg').innerHTML=`<div class="tier"><div><b>✔ Verified</b><br><small>Blue check next to your name</small></div>${own(1,'v')}</div><div class="tier"><div><b>👑 Premium</b><br><small>Gold crown badge${d.badge==1?' · upgrade price':''}</small></div>${own(2,'p')}</div><small>Task earnings: ${m3(d.earn)}</small>`}
-$('n-adm').hidden=!d.admin;$('addjob').hidden=!can('jb');if(!v('rw'))$('rw').value=d.wallet;
-$('top').innerHTML=d.top.map((t,i)=>`<div class="line"><span>${['🥇','🥈','🥉'][i]||i+1} ${esc(t.name)}${bdg(t.badge)}</span><b>${t.refs}</b></div>`).join('')||'<small>No referrals yet.</small>';
+$('bdg').innerHTML=`<div class="tier"><div><b>✔ Verified</b><br><small>Blue ✔ badge next to your name</small></div>${own(1,'v')}</div><div class="tier"><div><b>👑 Premium</b><br><small>Gold crown + full animated profile: 20 name animations, 8 avatar frames, your own picture/GIF, custom title, tagline &amp; app colour${d.badge==1?' · upgrade price':''}</small></div>${own(2,'p')}</div><small>Task earnings: ${m3(d.earn)}</small>`}
+drawProf(d);$('n-adm').hidden=!d.admin;$('addjob').hidden=!can('jb');if(!v('rw'))$('rw').value=d.wallet;
+$('top').innerHTML=d.top.map((t,i)=>`<div class="line ${t.badge==2?'lbp':''}"><span>${['🥇','🥈','🥉'][i]||i+1} ${nm(t.name,fxOf(t.badge,t.fx))}${bdg(t.badge)}${ttl(t.title)}</span><b>${t.refs}</b></div>`).join('')||'<small>No referrals yet.</small>';
 if(d.support){$('sup').hidden=false;$('sup').onclick=()=>tg.openTelegramLink('https://t.me/'+d.support)}
 jobs=d.jobs;$('ref').textContent=`${d.refs} referrals · ${m3(d.refbal)} balance`;
 $('hist').innerHTML=d.history.map(h=>`<div class="line"><div>${esc(h.title)}<br><small>${h.date} · ${h.status}</small></div><b>${m3(h.amount)}</b></div>`).join('')||'<small>No activity yet.</small>';if(d.pic)photo(d.pic);
@@ -141,19 +221,24 @@ function showAdm(t){show('adm');atab(t&&can(t)?t:can(AT)?AT:'ov')}
 function atab(t,x={}){AT=t;$('asub').innerHTML=TABS.filter(a=>can(a[0])).map(a=>`<button class="${a[0]===AT?'':'alt'}" onclick="atab('${a[0]}')">${a[1]}</button>`).join('');
 $('apane').innerHTML='<div class="c m">Loading…</div>';api('a_'+t,x)}
 const av=p=>`<span class="pa">${p.pic?`<img src="${p.pic}">`:esc([...(p.name||'U')][0])}</span>`;
-const who=p=>`<div class="who">${av(p)}<div><b>${esc(p.name)}</b>${bdg(p.badge)}<br><small>ID ${p.id}${p.un?' · @'+esc(p.un):''}</small></div></div>`;
+const who=p=>`<div class="who">${av(p)}<div><b>${nm(p.name,fxOf(p.badge,p.fx))}</b>${bdg(p.badge)}<br><small>ID ${p.id}${p.un?' · @'+esc(p.un):''}</small></div></div>`;
 const kv=(a,b)=>`<div class="kv"><span>${a}</span><span>${b}</span></div>`,tgl=id=>{$(id).hidden=!$(id).hidden};
 let RQ=[],PP={},RS=[],WDR=[],JBR=[],CHR=[],ADR=[];
 function rqDo(i,ok,reason){const q=RQ[i];askA(ok?(q.kind==='w'?'Mark as paid? Pay it first.':'Approve this?'):'Reject this?','rq_'+(ok?'ok':'no'),{kind:q.kind,id:q.id,reason,back:q.back,f:q.f,page:q.page})}
 function wdBtns(i,tag){return `<div class="row"><button style="flex:1" onclick="wdDo(${i},1)">✅ Paid</button><button class="bad" style="flex:1" onclick="wdDo(${i},0)">❌ Reject</button></div>`}
 function wdDo(i,ok){const r=WDR[i],a=AD.wd;askA(ok?'Mark as paid? Pay it first.':'Reject this withdrawal?','rq_'+(ok?'ok':'no'),{kind:'w',id:r.id,back:'wd',f:a.f,page:a.page})}
-const colCard=x=>`<div class="c"><h2>🎨 App colours</h2><small>Everyone sees these. With rotation on, the whole app changes colour by itself at midnight (Bangladesh time): 7 days, 7 colours.</small>
-<div class="row"><button style="flex:1" class="${x.brand_mode==='daily'?'':'alt'}" onclick="adm('st_set',{key:'brand_mode',value:'daily'})">🔄 7-day rotation</button><button style="flex:1" class="${x.brand_mode==='daily'?'alt':''}" onclick="adm('st_set',{key:'brand_mode',value:'fixed'})">📌 One fixed colour</button></div>
-<small>Weekly colours · tap a colour to preview it on your screen</small>
+const colCard=x=>{const fx=x.brand_mode!=='daily',cur=(x.brand||'').toLowerCase();return `<div class="c"><h2>🎨 App colours</h2><small>Everyone sees these. Pick a colour below and it stays 24 hours a day, every day, until you change it. Or switch to the 7-day rotation (changes at midnight, Bangladesh time).</small>
+<div class="modeTag">${fx?'📌 Fixed colour is ON':'🔄 7-day rotation is ON'}</div>
+<div class="row"><button style="flex:1" class="${fx?'alt':''}" onclick="adm('st_set',{key:'brand_mode',value:'daily'})">🔄 7-day rotation</button><button style="flex:1" class="${fx?'':'alt'}" onclick="adm('st_set',{key:'brand_mode',value:'fixed'})">📌 Fixed colour</button></div>
+<small>Colour palette · tap to preview, then press Apply</small>
+<div class="pal">${PALETTE.map(p=>`<button class="pc ${fx&&cur===p[0]?'on':''}" onclick="pickPal('${p[0]}')"><i style="background:${p[0]}"></i>${p[1]}</button>`).join('')}</div>
+<button onclick="adm('st_set',{key:'brand',value:PICK||'${cur||'#e0a526'}'})">✅ Apply &amp; keep this colour</button>
+<small>Or make your own colour</small><div class="row"><input type="color" id="fx" value="${x.brand}" oninput="pickPal(this.value)" style="flex:none;width:58px"><button onclick="adm('st_set',{key:'brand',value:v('fx')})">Use custom colour</button></div>
+<small>7-day rotation colours · tap a colour to preview it on your screen</small>
 ${x.week.map((w,i)=>`<div class="row"><b style="width:38px;align-self:center">${DAYS[i]}</b><input type="color" id="wc${i}" value="${w.c}" oninput="applyBrand(this.value)" style="flex:none;width:58px"><input id="wn${i}" value="${esc(w.n)}" maxlength="24"></div>`).join('')}
 <button onclick="saveWeek()">Save weekly colours</button><button class="alt" onclick="askA('Reset all 7 colours to the defaults?','st_set',{key:'week',value:'reset'})">Reset to defaults</button>
-<small>Or use one colour every day</small><div class="row"><input type="color" id="fx" value="${x.brand}" oninput="applyBrand(this.value)" style="flex:none;width:58px"><button onclick="adm('st_set',{key:'brand',value:v('fx')})">Use this colour</button></div>
-</div>`;
+</div>`};
+let PICK='';function pickPal(h){PICK=h;applyBrand(h);document.querySelectorAll('.pc').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick').includes("'"+h+"'")))}
 function saveWeek(){adm('st_set',{key:'week',value:JSON.stringify(DAYS.map((_,i)=>({c:v('wc'+i),n:v('wn'+i)})))})}
 const FLD=[['reward','Reward per referral (USDT)',0],['budget','Total referral budget (USDT)',0],['tiers','Withdraw tiers (e.g. 3,6,10)',0],['minwd','Minimum task withdrawal (USDT)',1],['fee','Ad fee %',1],['payid','Deposit Binance Pay ID',1],['support','Support username',1],['checkin','Daily check-in bonus (USDT, 0 = off)',1],['badge_v','✔ Verified badge price (USDT)',1],['badge_p','👑 Premium badge price (USDT)',1]];
 const fld=(x,f)=>`<small>${f[1]}</small><div class="row"><input id="st_${f[0]}" value="${esc(x[f[0]])}"><button onclick="adm('st_set',{key:'${f[0]}',value:v('st_${f[0]}')})">Save</button></div>`;
@@ -181,6 +266,7 @@ us:x=>{const u=x.user;return `<div class="c"><h2>👥 Find a member</h2><div cla
 (u?`<div class="c">${who(u)}<div style="margin-top:10px">${kv('Status',(u.banned?'🚫 blocked':u.verified?'✅ verified':'⏳ not verified')+(u.dup?' · ⚠️ duplicate device':''))}${kv('Referrals',u.refs)}${kv('Referral balance',m3(u.balance))}${kv('Task earnings',m3(u.earn))}${kv('Withdrawals',u.wds)}${kv('Pay ID',esc(u.wallet)||'—')}${u.ref_by?kv('Referred by',u.ref_by):''}${u.dup&&u.dup_of?kv('Same device as',u.dup_of):''}${u.flag?kv('Looks like',u.flag):''}</div>
 <button class="${u.banned?'':'bad'}" onclick="askA('${u.banned?'Unblock':'Block'} this member?','us_${u.banned?'unban':'ban'}',{id:${u.id}})">${u.banned?'✅ Unblock':'🚫 Block member'}</button>
 ${u.dup?`<button class="alt" onclick="askA('Approve this account and pay its referrer?','us_undup',{id:${u.id}})">✔ Approve duplicate account</button>`:''}<button class="alt" onclick="askA('Release this member\\'s device?','us_free',{id:${u.id}})">📱 Release device</button>
+${D&&D.owner?`<small>Badge control (owner only) · now: ${['none','✔ Verified','👑 Premium'][u.badge||0]}</small><div class="row"><button style="flex:1" class="${u.badge==1?'':'alt'}" onclick="askA('Give the Verified badge to this member?','us_badge',{id:${u.id},lvl:1})">✔ Verified</button><button style="flex:1" class="${u.badge==2?'':'alt'}" onclick="askA('Give the Premium badge to this member?','us_badge',{id:${u.id},lvl:2})">👑 Premium</button><button style="flex:1" class="bad" onclick="askA('Remove this member\\'s badge?','us_badge',{id:${u.id},lvl:0})">✖ Remove</button></div>`:''}
 ${D&&D.owner?`<textarea id="usm" rows="3" placeholder="Message to this member"></textarea><button class="alt" onclick="adm('us_msg',{id:${u.id},text:v('usm')})">💬 Send message</button>`:''}</div>`:'')+
 `<div class="c"><h2>Newest members</h2>${x.recent.map(r=>`<div class="line" onclick="atab('us',{q:'${r.id}'})" style="cursor:pointer"><span>${esc(r.name)}<br><small>ID ${r.id}${r.un?' · @'+esc(r.un):''}</small></span><b>›</b></div>`).join('')}</div>
 <div class="c"><h2>📣 Message everyone</h2><textarea id="bc" rows="4" placeholder="Write an announcement"></textarea><button onclick="ask('Send this to ALL members?','a_us_bcast',{text:v('bc')})">Send to everyone</button></div>`},
