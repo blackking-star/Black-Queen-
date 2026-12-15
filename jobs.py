@@ -30,6 +30,48 @@ def today():
     return (B.now() + dt.timedelta(hours=6)).strftime("%Y-%m-%d")
 
 
+PERMS = ["rq", "wd", "jb", "ch", "us", "st"]  # review proofs · pay withdrawals · jobs · channels · members · referral settings
+DEFAULT_BRAND = "#e0a526"
+# Seven colours for seven days (Mon..Sun), each with a different feeling. The owner can rename/recolour them in the app.
+DEFAULT_WEEK = [
+    {"c": "#8b5cf6", "n": "Royal Violet", "m": "focus & ambition"},
+    {"c": "#10b981", "n": "Emerald Growth", "m": "growth & balance"},
+    {"c": "#3b82f6", "n": "Azure Trust", "m": "trust & clarity"},
+    {"c": "#f59e0b", "n": "Golden Hour", "m": "energy & optimism"},
+    {"c": "#f43f5e", "n": "Ruby Rush", "m": "passion & celebration"},
+    {"c": "#d946ef", "n": "Orchid Dream", "m": "creativity & fun"},
+    {"c": "#06b6d4", "n": "Ocean Calm", "m": "calm & renewal"},
+]
+
+
+def theme_for(s):
+    """The colour everybody sees right now: today's colour of the 7-day rotation (Bangladesh time), or the owner's fixed colour."""
+    if s.get("brand_mode", "daily") == "daily":
+        w = s.get("week")
+        if not (isinstance(w, list) and len(w) == 7):
+            w = DEFAULT_WEEK
+        i = (B.now() + dt.timedelta(hours=6)).weekday()
+        return {"brand": w[i]["c"], "bname": w[i]["n"], "bmood": w[i].get("m", "")}  # tomorrow's colour stays a surprise
+    return {"brand": s.get("brand", DEFAULT_BRAND), "bname": "", "bmood": ""}
+
+
+def perms_of(s, uid):
+    """What an admin may do. Owner: everything. Admins added before permissions existed keep full admin powers."""
+    if uid == B.OWNER_ID:
+        return set(PERMS)
+    if uid not in B.ADMIN_IDS:
+        return set()
+    p = s.get("perms", {}).get(str(uid))
+    return set(PERMS) if p is None else {x for x in p if x in PERMS}
+
+
+def is_new(j):
+    try:
+        return B.now() - j["at"].replace(tzinfo=dt.timezone.utc) < dt.timedelta(hours=24)
+    except Exception:
+        return False
+
+
 def review_kb(key):
     return B.IM([[B.IB("✅ Approve", callback_data=f"m:{key}:1"), B.IB("❌ Reject", callback_data=f"m:{key}:0")]])
 
@@ -50,6 +92,20 @@ async def alert(bot, text, key, photo=None):
                 await bot.send_message(a, text, reply_markup=kb)
         except Exception as e:
             B.log.warning("alert %s: %s", a, e)
+
+
+_ping = {}
+
+
+async def ping_admins(bot, text, perm="rq"):
+    """One short heads-up for admins who hold this permission (at most every 5 minutes); the work happens inside the app."""
+    if time.time() - _ping.get(perm, 0) < 300:
+        return
+    _ping[perm] = time.time()
+    s = await B.S()
+    for a in list(B.ADMIN_IDS):
+        if perm in perms_of(s, a):
+            await B.safe_send(bot, a, text, reply_markup=B.task_kb())
 
 
 async def announce_job(bot, owner, title, reward):
@@ -92,27 +148,13 @@ async def dashboard():
 
 async def act(bot, u, d):
     db, uid, a, s = B.db, u["_id"], d.get("action"), await B.S()
-    admin = B.is_admin(uid) and (uid == B.OWNER_ID or uid not in s["disabled_admins"])
+    admin = "jb" in perms_of(s, uid) and (uid == B.OWNER_ID or uid not in s["disabled_admins"])
     if a == "refwithdraw":
         wallet = str(d.get("wallet", "")).strip()
         if not (wallet.isdigit() and 6 <= len(wallet) <= 15):
             return "Enter a valid Binance Pay ID"
         await db.users.update_one({"_id": uid}, {"$set": {"wallet": wallet}})
         return await B.withdraw(bot, {**u, "wallet": wallet})
-    if a == "admin":
-        if not admin:
-            return "Not allowed"
-        kind, key, ok = d.get("kind"), str(d.get("id")), bool(d.get("ok"))
-        if kind in ("j", "d"):
-            return "Done" if await review(bot, kind, key, ok) else "Already processed"
-        if not ok:
-            return "Rejected" if await B.reject_wd(bot, ObjectId(key), uid, "admin") else "Already processed"
-        wd = await db.withdrawals.find_one_and_update({"_id": ObjectId(key), "status": "pending"}, {"$set": {"status": "paid", "by": uid, "done": B.now()}})
-        if not wd:
-            return "Already processed"
-        await db.settings.update_one({"_id": "main"}, {"$inc": {"paid_out": wd["amount"]}})
-        await B.safe_send(bot, wd["uid"], f"✅ {B.usd(wd['amount'])} has been sent to your Binance!")
-        return "Marked as paid"
     if a == "start":  # only people who are NOT yet members can earn from a join task
         j = await db.jobs.find_one({"_id": ObjectId(d["job"]), "type": "tg", "status": "active"})
         if not j:
@@ -144,14 +186,15 @@ async def act(bot, u, d):
         if not (await db.jobs.update_one({"_id": j["_id"], "status": "active", "left": {"$gt": 0}}, {"$inc": {"left": -1}})).modified_count:
             return "Task is full"
         try:
-            await db.subs.insert_one({"_id": key, "job": j["_id"], "uid": uid, "status": "pending", "chat": j["chat"], "at": B.now()})
+            await db.subs.insert_one({"_id": key, "job": j["_id"], "uid": uid, "status": "pending", "chat": j["chat"], "at": B.now(),
+                                      **({"img": photo, "has_img": True} if photo else {})})
         except DuplicateKeyError:
             await db.jobs.update_one({"_id": j["_id"]}, {"$inc": {"left": 1}})
             return "You already did this task"
         if j["type"] == "tg":
             await review(bot, "s", key, True)
             return "✅ Reward added"
-        await alert(bot, f"🧾 Task proof\n{j['title']}\n{j['url']}\nUser: {uid}\n{proof}", f"s:{key}", photo)
+        B.spawn(ping_admins(bot, "🧾 New task proofs are waiting for review.\nTap Task → Admin → Review."))
         return "Sent for review"
     if a == "request":
         text = str(d.get("text", "")).strip()[:600]
@@ -160,10 +203,10 @@ async def act(bot, u, d):
         since = B.now() - dt.timedelta(minutes=10)
         if u.get("req_at") and u["req_at"].replace(tzinfo=dt.timezone.utc) > since:
             return "Your request was already sent. Please wait 10 minutes."
-        who = f"@{u['username']}" if u.get("username") else "no username"
-        if not await B.safe_send(bot, B.OWNER_ID, f"📣 Job request\n{u.get('name')} ({who})\nID: {uid}\n\n{text}\n\nReply: /msg {uid} your message"):
-            return "Could not send, please try again"
+        await db.requests.insert_one({"uid": uid, "name": u.get("name"), "username": u.get("username"), "text": text,
+                                      "status": "new", "at": B.now()})
         await db.users.update_one({"_id": uid}, {"$set": {"req_at": B.now()}})
+        B.spawn(ping_admins(bot, "📣 New job request.\nTap Task → Admin → Jobs.", "jb"))
         return "✅ Sent. The owner will message you."
     if a == "create":
         if not admin:
@@ -189,7 +232,7 @@ async def act(bot, u, d):
         B.spawn(announce_job(bot, uid, title, reward))
         return "✅ Job is live"
     if a == "cancel":
-        q = {"_id": ObjectId(d["job"]), "status": {"$in": ["active", "review"]}}
+        q = {"_id": ObjectId(d["job"]), "status": {"$in": ["active", "review", "paused"]}}
         if not admin:
             q["owner"] = uid
         j = await db.jobs.find_one_and_update(q, {"$set": {"status": "off"}})
@@ -208,8 +251,7 @@ async def act(bot, u, d):
             return "Please try again"
         wid = ObjectId()
         await db.withdrawals.insert_one({"_id": wid, "uid": uid, "amount": amt, "wallet": wallet, "kind": "task", "status": "pending", "created": B.now()})
-        kb = B.IM([[B.IB("✅ Paid", callback_data=f"wd:ok:{wid}"), B.IB("❌ Reject", callback_data=f"wd:no:{wid}")]])
-        await B.notify_admins(bot, f"💸 Task withdrawal\nUser: {uid}\nAmount: {B.usd(amt)}\nPay ID: {wallet}", reply_markup=kb)
+        await B.notify_admins(bot, f"💸 Task withdrawal\nUser: {uid}\nAmount: {B.usd(amt)}\nPay ID: {wallet}\n\nPay it with Binance Pay, then mark it Paid in Task → Admin → Review.", reply_markup=B.task_kb())
         return "✅ Withdrawal requested"
     if a == "buybadge":  # paid from task earnings: 1 = Verified ✔, 2 = Premium 👑
         pv, pp = s.get("badge_v", 500_000), s.get("badge_p", 2_000_000)
@@ -269,7 +311,7 @@ async def review(bot, kind, key, ok, reason=None):
     upd = {"status": new}
     if reason and not ok:
         upd["reason"] = reason
-    x = await col.find_one_and_update({"_id": _id, "status": old}, {"$set": upd})
+    x = await col.find_one_and_update({"_id": _id, "status": old}, {"$set": upd, **({"$unset": {"img": ""}} if kind == "s" else {})})
     if not x:
         return False
     if kind == "d":
@@ -454,23 +496,15 @@ async def history(uid):
 
 
 async def extras(uid):
-    db = B.db
-    top = [{"name": (x.get("name") or "User").split()[0], "refs": x["refs"], "badge": x.get("badge", 0)}
-           async for x in db.users.find({"refs": {"$gt": 0}, "banned": False}).sort("refs", -1).limit(10)]
-    queue = []
-    if B.is_admin(uid):
-        async for x in db.withdrawals.find({"status": "pending"}).limit(20):
-            queue.append({"kind": "w", "id": str(x["_id"]), "text": f"Withdrawal {B.usd(x['amount'])} · Pay ID {x['wallet']} · user {x['uid']}"})
-        async for x in db.deposits.find({"status": "pending"}).limit(20):
-            queue.append({"kind": "d", "id": x["_id"], "text": f"Deposit {B.usd(x['amount'])} · order {x['_id']} · user {x['uid']}"})
-        async for x in db.jobs.find({"status": "review"}).limit(20):
-            queue.append({"kind": "j", "id": str(x["_id"]), "text": f"Job: {x['title']} · {x['url']}"})
-    return top, queue
+    return [{"name": (x.get("name") or "User").split()[0], "refs": x["refs"], "badge": x.get("badge", 0)}
+            async for x in B.db.users.find({"refs": {"$gt": 0}, "banned": False}).sort("refs", -1).limit(10)]
 
 
 async def api(request):
+    ctx = {"theme": {"brand": DEFAULT_BRAND}}
+
     def out(msg="", **kw):
-        return web.json_response({"msg": msg, **kw})
+        return web.json_response({"msg": msg, **ctx["theme"], **kw})
     try:
         d = await request.json()
         t = B.check_init_data(str(d.get("initData", "")))
@@ -478,6 +512,7 @@ async def api(request):
         bot = request.app["ptb"].bot
         if not u:
             return out("Send /start to the bot first.")
+        ctx["theme"] = theme_for(await B.S())  # today's colour, shown to everyone
         if u.get("banned") or u.get("device_dup"):
             return out("This account is not eligible.")
         miss = await B.missing_channels(bot, u["_id"])
@@ -493,23 +528,28 @@ async def api(request):
                 fp = ""
             if not await B.register_device(bot, u, lid, fp):
                 return out(B.NO_BONUS)
+        if str(d.get("action", "")).startswith("a_"):  # owner/admin panel (members can never reach it)
+            if not B.is_admin(u["_id"]):
+                return out("Not allowed")
+            msg, kw = await B.panel.handle(bot, u, d)
+            ctx["theme"] = theme_for(await B.S(True))
+            return out(msg, **kw)
         msg = await act(bot, u, d)
         pic = await avatar(bot, u["_id"]) if d.get("action") == "home" else ""
         uid, s, db = u["_id"], await B.S(), B.db
         u = await db.users.find_one({"_id": uid})
-        top, queue = await extras(uid)
+        top = await extras(uid)
         done = [x["job"] async for x in db.subs.find({"uid": uid}, {"job": 1})]
 
         def view(j):
-            return {"id": str(j["_id"]), "type": j["type"], "title": j["title"], "url": j["url"], "reward": j["reward"] / B.U, "left": j["left"], "status": j["status"]}
+            return {"id": str(j["_id"]), "type": j["type"], "title": j["title"], "url": j["url"], "reward": j["reward"] / B.U, "left": j["left"], "status": j["status"], "new": is_new(j)}
         jobs = [view(j) async for j in db.jobs.find({"status": "active", "left": {"$gt": 0}, "owner": {"$ne": uid}, "_id": {"$nin": done}}).sort("at", -1)]
-        mine = [view(j) async for j in db.jobs.find({"status": "active"}).sort("at", -1)] if B.is_admin(uid) else []
-        return out(msg, top=top, queue=queue, support=s.get("support", ""), pic=pic, history=await history(uid), refs=u.get("refs", 0),
-                   refbal=(await B.balance_of(uid))[0] / B.U, link=f"https://t.me/{bot.username}?start=r{uid}", jobs=jobs, mine=mine, earn=u.get("earn", 0) / B.U, dep=u.get("dep", 0) / B.U, wallet=u.get("wallet") or "",
+        return out(msg, top=top, support=s.get("support", ""), pic=pic, history=await history(uid), refs=u.get("refs", 0),
+                   refbal=(await B.balance_of(uid))[0] / B.U, link=f"https://t.me/{bot.username}?start=r{uid}", jobs=jobs, earn=u.get("earn", 0) / B.U, dep=u.get("dep", 0) / B.U, wallet=u.get("wallet") or "",
                    payid=s["payid"], fee=s["fee"], minwd=s["minwd"] / B.U, admin=B.is_admin(uid),
                    badge=u.get("badge", 0), pv=s.get("badge_v", 500_000) / B.U, pp=s.get("badge_p", 2_000_000) / B.U,
                    checkin=s.get("checkin", 0) / B.U, checked=u.get("checkin") == today(),
-                   dash=await dashboard() if B.is_admin(uid) else None)
+                   owner=uid == B.OWNER_ID, perms=sorted(perms_of(s, uid)))
     except Exception as e:
         B.log.warning("app api: %s", e)
         return out("Something went wrong. Check your input.")
