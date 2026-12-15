@@ -1,76 +1,195 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tasks</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--b:rgba(255,255,255,.09);--m:#b4bcda;--a:linear-gradient(135deg,#6366f1,#8b5cf6 55%,#06b6d4)}
+:root{color-scheme:dark;--bg:#0a0a0f;--tx:#f4f2fa;--m:#b4b1c2;--b:rgba(255,255,255,.1);--c1:#ffffff14;--c2:#ffffff05;--in:#00000059;--glow2:#7c3aed33;--sd:#0006;--ok:#6ee7b7;--no:#fda4af;--blue:#7cc4ff;
+--a:linear-gradient(135deg,#f8dc8a,#e0a526 55%,#b8791a);--g:#f6d27a;--bt:#1a1203;--sh:#e0a52655;--glow1:#e0a52633;--bal:linear-gradient(135deg,#3d2a08e6,#5b3590bb 60%,#1d1236e6)}
+html[data-mode=light]{color-scheme:light;--bg:#f3f4fa;--tx:#171826;--m:#5d607a;--b:rgba(20,20,60,.13);--c1:#ffffffee;--c2:#ffffffb8;--in:#ffffffe6;--glow2:#6366f126;--sd:#2a2f6a24;--ok:#047857;--no:#be123c;--blue:#0b66c3}
+html[data-mode=night]{--bg:#050a1e;--tx:#eaf0ff;--m:#9fb0d6;--b:rgba(138,166,255,.17);--c1:#8aa6ff17;--c2:#8aa6ff07;--in:#02061a8c;--glow2:#2563eb44}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;margin:0;padding:18px 16px 110px;color:#eef0ff;background:#070914;font-size:14px;line-height:1.5}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(600px 380px at 0 0,#4f46e566,transparent 70%),radial-gradient(500px 420px at 100% 45%,#0891b244,transparent 70%),radial-gradient(500px 360px at 20% 100%,#7c3aed3d,transparent 70%)}
-header{display:flex;align-items:center;gap:12px;margin-bottom:6px}header i{width:58px;height:58px;flex:none;overflow:hidden;border-radius:50%;border:2px solid #ffffff55;background:var(--a);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:18px}
-header b{display:block;font-size:18px}header img{width:100%;height:100%;object-fit:cover}header div{min-width:0;overflow-wrap:anywhere}
-.c,nav{background:linear-gradient(160deg,#ffffff14,#ffffff06);border:1px solid var(--b);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);box-shadow:inset 0 1px 0 #ffffff14,0 12px 30px #0006}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;margin:0;padding:18px 16px 110px;color:var(--tx);background:var(--bg);font-size:14px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(600px 380px at 0 0,var(--glow1),transparent 70%),radial-gradient(500px 420px at 100% 45%,var(--glow2),transparent 70%),radial-gradient(500px 360px at 20% 100%,var(--glow1),transparent 70%)}
+header{display:flex;align-items:center;gap:12px;margin-bottom:6px}header i{width:58px;height:58px;flex:none;overflow:hidden;border-radius:50%;border:2px solid var(--g);box-shadow:0 0 18px var(--sh);color:var(--bt);background:var(--a);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:18px}
+header b{display:block;font-size:18px}header img{width:100%;height:100%;object-fit:cover}header div{min-width:0;flex:1;overflow-wrap:anywhere}
+.c,nav{background:linear-gradient(160deg,var(--c1),var(--c2));border:1px solid var(--b);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);box-shadow:inset 0 1px 0 #ffffff14,0 12px 30px var(--sd)}
 .c{border-radius:22px;padding:18px;margin:14px 0;overflow-wrap:anywhere;animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(8px)}}
-h2{font-size:15px;font-weight:700;margin:0 0 8px}small,.m,.c>div[id]{color:var(--m)}
-.bal{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:22px 18px;background:linear-gradient(135deg,#4f46e5cc,#7c3aedaa 55%,#0891b299)}.bal small{color:#dfe3ff;font-size:12px}.bal b{display:block;font-size:26px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
-.top{display:flex;justify-content:space-between;gap:10px}.pill{background:#10b98122;color:#6ee7b7;border:1px solid #10b98155;border-radius:99px;padding:3px 11px;font-weight:700;font-size:12px;white-space:nowrap;align-self:flex-start}
-textarea,input,select,button{font:inherit;width:100%;min-height:48px;padding:12px 14px;margin:6px 0;border-radius:14px;border:1px solid var(--b);color:#fff;background:#0b0e1fb3;outline:none}
-input:focus,select:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px #8b5cf633}option{background:#11142a}input[type=checkbox]{width:auto;min-height:0}
-button{background:var(--a);border:0;font-weight:700;cursor:pointer;transition:transform .15s}button:active{transform:scale(.97)}.alt{background:#ffffff0f;border:1px solid var(--b)}
-.row{display:flex;gap:10px}
-nav{position:fixed;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:6px;padding:6px;border-radius:24px}
-nav button{background:none;margin:0;color:var(--m);font-size:12px}nav button.on{background:var(--a);color:#fff;box-shadow:0 6px 18px #6366f155}
-.chips{display:flex;gap:8px}.chips button{margin:4px 0;min-height:38px;padding:6px;font-size:12px}.line{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--b)}summary{padding:8px 0;cursor:pointer}nav button{padding:8px 2px}
+h2{font-family:'Playfair Display',Georgia,serif;font-size:16px;font-weight:700;margin:0 0 8px;color:var(--g)}small,.m,.c>div[id]{color:var(--m)}
+.bal{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:22px 18px;background:var(--bal);border-color:var(--g)}.bal{color:var(--bt)}.bal small{color:var(--bt);opacity:.85;font-size:12px}.bal b{display:block;font-family:'Playfair Display',Georgia,serif;color:var(--bt);font-size:26px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.top{display:flex;justify-content:space-between;gap:10px}.pill{background:#10b98122;color:var(--ok);border:1px solid #10b98155;border-radius:99px;padding:3px 11px;font-weight:700;font-size:12px;white-space:nowrap;align-self:flex-start}.pill.off{background:#f43f5e22;color:var(--no);border-color:#f43f5e55}
+textarea,input,select,button{font:inherit;width:100%;min-height:48px;padding:12px 14px;margin:6px 0;border-radius:14px;border:1px solid var(--b);color:var(--tx);background:var(--in);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3px var(--sh)}option{background:var(--bg);color:var(--tx)}
+button{background:var(--a);color:var(--bt);border:0;font-weight:700;cursor:pointer;transition:transform .15s}button:active{transform:scale(.97)}button:disabled{opacity:.55;cursor:default}
+.alt{background:var(--c2);border:1px solid var(--b);color:var(--tx)}.bad{background:#f43f5e22;border:1px solid #f43f5e66;color:var(--no)}
+.row{display:flex;gap:10px}.row>*{min-width:0}.row button{width:auto;flex:none;padding:0 18px}.row input{flex:1}
+nav{position:fixed;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:6px;padding:6px;border-radius:24px;z-index:4}
+nav button{background:none;margin:0;color:var(--m);font-size:12px;padding:8px 2px}nav button.on{background:var(--a);color:var(--bt);box-shadow:0 6px 18px var(--sh)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}.chips button{margin:4px 0;min-height:38px;padding:6px 12px;font-size:12px;width:auto;flex:none;white-space:nowrap}
+.line{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--b)}summary{padding:8px 0;cursor:pointer}
+.ic{width:44px;min-height:44px;padding:0;margin:0;flex:none;font-size:20px;background:var(--c1);border:1px solid var(--b)}
+.sw{display:flex;gap:12px;margin-top:6px}.swb{width:42px;min-height:42px;height:42px;padding:0;margin:0;border-radius:50%;border:2px solid transparent}.swb.on{border-color:var(--tx);box-shadow:0 0 0 3px var(--sh)}
+.bd{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:800;vertical-align:middle;white-space:nowrap}.bd.v{background:#2f9bff26;color:var(--blue);border:1px solid #2f9bff66}.bd.p{background:var(--a);color:var(--bt);box-shadow:0 0 12px var(--sh)}
+.tier{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--b)}.tier button{width:auto;min-width:96px;margin:0}
+.g4{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g4>div{background:var(--c2);border:1px solid var(--b);border-radius:16px;padding:12px}.g4 small{display:block;font-size:11px}.g4 b{display:block;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.who{display:flex;align-items:center;gap:10px;min-width:0}.who>div{min-width:0}.pa{width:44px;height:44px;flex:none;border-radius:50%;overflow:hidden;background:var(--a);color:var(--bt);display:grid;place-items:center;font-weight:800;border:1px solid var(--g)}.pa img{width:100%;height:100%;object-fit:cover}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;margin:0;padding:0;accent-color:var(--g)}.chk{display:flex;align-items:center;gap:12px;padding:7px 0}.new{background:var(--a);color:var(--bt);border-radius:99px;padding:2px 9px;font-size:11px;font-weight:800;margin-left:6px;vertical-align:middle}input[type=color]{padding:3px;cursor:pointer}
+.cd{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;margin:8px 0;border:1px solid var(--b);background:var(--c2);font-size:13px}.dot{width:30px;height:30px;flex:none;border-radius:50%;background:var(--a);box-shadow:0 0 16px var(--sh)}
+@keyframes glow{0%{box-shadow:0 0 0 0 var(--sh)}45%{box-shadow:0 0 40px 10px var(--sh)}100%{box-shadow:0 0 0 0 transparent}}.flash .bal,.flash header i,.flash .dot{animation:glow 1.5s ease}
+.shot{width:100%;border-radius:14px;margin-top:8px}.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--b);font-size:13px}.kv span:first-child{color:var(--m)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:9;padding:12px 16px;border-radius:16px;background:var(--bg);border:1px solid var(--g);box-shadow:0 10px 30px #000a;text-align:center;font-weight:600;opacity:0;transform:translateY(10px);pointer-events:none;transition:.25s}#toast.on{opacity:1;transform:none}
 </style></head><body>
 <div id="gate" class="c" hidden></div>
-<header><i id="av">★</i><div><b id="hi">Welcome</b><small id="un">Complete tasks. Earn USDT.</small></div></header>
+<header><i id="av">★</i><div><b id="hi">Welcome</b><small id="un">Complete tasks. Earn USDT.</small></div><button class="ic" onclick="$('theme').hidden=!$('theme').hidden" aria-label="Theme">🎨</button></header>
+<div id="cday" class="cd" hidden></div>
+<div id="theme" class="c" hidden><h2>🎨 Appearance</h2><small>Choose how the app looks for you.</small><div class="chips" id="mdr"></div>
+</div>
 <div id="bal" class="c">Loading…</div>
-<section id="earn"><button id="addjob" onclick="show('adm')" hidden>➕ Add Job</button><div class="chips"><button onclick="filt('')">All tasks</button><button class="alt" onclick="filt('tg')">Telegram</button><button class="alt" onclick="filt('link')">YouTube / Web</button></div><div id="list"></div></section>
+<section id="earn"><div id="ci" class="c" hidden><h2>🎁 Daily check-in</h2><small id="cit"></small><button id="cib" onclick="api('checkin')">Claim</button></div><button id="addjob" onclick="showAdm('jb')" hidden>➕ Add Job</button><div class="chips"><button onclick="filt('')">All tasks</button><button class="alt" onclick="filt('tg')">Telegram</button><button class="alt" onclick="filt('link')">YouTube / Web</button></div><div id="list"></div></section>
 <section id="ads" hidden><div class="c"><h2>Advertise with us</h2><small>Want members, subscribers or visitors? Send your request to the owner. Payment (bKash) is arranged in chat and we set up the job for you.</small><textarea id="req" rows="5" placeholder="Channel or link, quantity, budget"></textarea><button onclick="api('request',{text:v('req')})">Send to owner</button></div></section>
-<section id="wal" hidden><div class="c"><h2>Withdraw task earnings</h2><div id="min"></div><input id="wallet" inputmode="numeric" placeholder="Your Binance Pay ID"><button onclick="ask('Withdraw all task earnings?','withdraw',{wallet:v('wallet')})">Withdraw all</button><small>Leaving a joined channel within 30 days removes that reward.</small></div></section>
-<section id="me" hidden><div class="c"><h2>Invite friends</h2><div id="ref" class="m"></div><div class="row"><button class="alt" onclick="copy()">Copy link</button><button onclick="share()">Share</button></div><small>Withdraw referral earnings from the bot menu.</small></div>
-<div class="c"><h2>Withdraw referral earnings</h2><input id="rw" inputmode="numeric" placeholder="Your Binance Pay ID"><button onclick="ask('Withdraw referral earnings?','refwithdraw',{wallet:v('rw')})">Withdraw</button></div>
+<section id="wal" hidden><div class="c"><h2>Withdraw task earnings</h2><div id="min"></div><input id="wallet" inputmode="numeric" placeholder="Your Binance Pay ID"><button onclick="ask('Withdraw all task earnings?','withdraw',{wallet:v('wallet')})">Withdraw all</button><small>Leaving a joined channel within 30 days removes that reward.</small></div>
+<div class="c"><h2>Withdraw referral earnings</h2><input id="rw" inputmode="numeric" placeholder="Your Binance Pay ID"><button onclick="ask('Withdraw referral earnings?','refwithdraw',{wallet:v('rw')})">Withdraw</button></div></section>
+<section id="me" hidden><div class="c"><h2>✨ Badges</h2><small>Buy a badge with your task earnings. It shows next to your name inside the app.</small><div id="bdg"></div></div>
+<div class="c"><h2>Invite friends</h2><div id="ref" class="m"></div><div class="row"><button class="alt" style="flex:1" onclick="copy()">Copy link</button><button style="flex:1" onclick="share()">Share</button></div><small>You earn for every friend who joins and verifies.</small></div>
 <div class="c"><h2>Top referrers</h2><div id="top"></div></div>
 <div class="c"><h2>Recent activity</h2><div id="hist"></div></div>
 <div class="c"><h2>How it works</h2><details><summary>How do I earn?</summary><small>Open a task, complete it, then verify or send a screenshot.</small></details><details><summary>When is a proof approved?</summary><small>An admin checks it by hand and the bot messages you.</small></details><details><summary>How are payments made?</summary><small>By Binance Pay, after an admin reviews your request.</small></details><details><summary>Rules</summary><small>One account per device. Fake proofs or leaving joined channels can remove rewards.</small></details><button class="alt" id="sup" hidden>Contact support</button></div></section>
-<section id="adm" hidden><div class="c"><h2>➕ Post a new job</h2><select id="type"><option value="tg">Telegram channel join</option><option value="link">YouTube / website task</option></select>
-<input id="title" placeholder="Title / instructions"><input id="url" placeholder="@channel or https:// link"><div class="row"><input id="reward" type="number" placeholder="Reward (USDT)"><input id="slots" type="number" placeholder="Quantity"></div>
-
-<button onclick="api('create',{type:v('type'),title:v('title'),url:v('url'),reward:v('reward'),slots:v('slots')})">Publish job</button></div><h2>Active jobs</h2><div id="mine"></div><h2>Pending approvals</h2><div id="queue"></div><div class="c m">Screenshot proofs are reviewed in your bot chat.</div></section>
-<nav><button id="n-earn" class="on" onclick="show('earn')">✦ Earn</button><button id="n-ads" onclick="show('ads')">◎ Advertise</button><button id="n-wal" onclick="show('wal')">◈ Wallet</button><button id="n-me" onclick="show('me')">☺ Profile</button><button id="n-adm" onclick="show('adm')" hidden>⚙ Admin</button></nav>
+<section id="adm" hidden><div class="chips" id="asub"></div><div id="apane"></div></section>
+<nav><button id="n-earn" class="on" onclick="show('earn')">✦ Earn</button><button id="n-ads" onclick="show('ads')">◎ Advertise</button><button id="n-wal" onclick="show('wal')">◈ Wallet</button><button id="n-me" onclick="show('me')">☺ Profile</button><button id="n-adm" onclick="showAdm()" hidden>⚙ Admin</button></nav>
+<div id="toast"></div>
 <script>
 const tg=Telegram.WebApp,$=i=>document.getElementById(i),v=i=>$(i).value;tg.ready();tg.expand();
-try{tg.setHeaderColor('#070914');tg.setBackgroundColor('#070914')}catch(e){}
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const me=tg.initDataUnsafe?.user;if(me){$('hi').textContent=[me.first_name,me.last_name].filter(Boolean).join(' ');$('av').textContent=[...me.first_name][0];$('un').textContent=(me.username?'@'+me.username+' · ':'')+'ID '+me.id;if(me.photo_url)photo(me.photo_url)}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),m3=n=>'$'+Number(n||0).toFixed(3),nf=k=>Number(k||0).toLocaleString();
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function deviceId(){let v=null;try{v=localStorage.getItem("_dvid")}catch(e){}
+  if(!v||!/^[a-z0-9]{16,64}$/.test(v)){v=crypto.randomUUID().replace(/-/g,"")+Date.now().toString(36);
+    try{localStorage.setItem("_dvid",v)}catch(e){}}return v}
+function canvasFp(){try{const c=document.createElement("canvas");c.width=240;c.height=60;const x=c.getContext("2d");
+  x.textBaseline="top";x.font="16px Arial";x.fillStyle="#f60";x.fillRect(100,1,62,20);x.fillStyle="#069";
+  x.fillText("Refer✓ 😀",2,15);return c.toDataURL()}catch(e){return"nc"}}
+function webgl(){try{const g=document.createElement("canvas").getContext("webgl");const d=g.getExtension("WEBGL_debug_renderer_info");
+  return [g.getParameter(d?d.UNMASKED_VENDOR_WEBGL:g.VENDOR),g.getParameter(d?d.UNMASKED_RENDERER_WEBGL:g.RENDERER)].join("|")}catch(e){return"ng"}}
+async function fingerprint(){try{const n=navigator;
+  return await sha([n.userAgent.replace(/(Chrome|Version|Telegram\w*)\/[\d.]+/g,""),n.platform,n.hardwareConcurrency,n.deviceMemory,
+    Math.min(screen.width,screen.height)+"x"+Math.max(screen.width,screen.height),devicePixelRatio,
+    Intl.DateTimeFormat().resolvedOptions().timeZone,canvasFp(),webgl()].join("||"))}catch(e){return""}}
+let DEV;async function dev(){if(!DEV)DEV={lid:deviceId(),fp:await fingerprint()};return DEV}
+// ---------- theme: Auto / Light / Dark / Night (each person) + one brand colour chosen by the owner (everyone) ----------
+const TH={mode:'auto'},MODES=[['auto','🌗 Auto'],['light','☀️ Light'],['dark','🌑 Dark'],['night','🌌 Night']];
+let BRAND='#e0a526';const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+try{Object.assign(TH,JSON.parse(localStorage.getItem('th')||'{}'));BRAND=localStorage.getItem('brand')||BRAND}catch(e){}
+if(!MODES.some(m=>m[0]===TH.mode))TH.mode='auto';
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),rgb=a=>'#'+a.map(x=>Math.round(Math.max(0,Math.min(255,x))).toString(16).padStart(2,'0')).join(''),mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),lum=a=>(.299*a[0]+.587*a[1]+.114*a[2])/255;
+function applyBrand(h){if(!/^#[0-9a-f]{6}$/i.test(h||''))return;const was=BRAND;BRAND=h;if(was.toLowerCase()!==h.toLowerCase()){document.body.classList.add('flash');setTimeout(()=>document.body.classList.remove('flash'),1600)}try{localStorage.setItem('brand',h)}catch(e){}
+const c=hx(h),W=[255,255,255],K=[0,0,0],light=document.documentElement.dataset.mode==='light',st=document.documentElement.style;
+st.setProperty('--a',`linear-gradient(135deg,${rgb(mix(c,W,.32))},${h} 55%,${rgb(mix(c,K,.32))})`);st.setProperty('--g',rgb(light?mix(c,K,.32):mix(c,W,.38)));
+st.setProperty('--bt',lum(c)>.62?'#16120a':'#fff');st.setProperty('--sh',h+'55');st.setProperty('--glow1',h+'33');st.setProperty('--bal',`linear-gradient(135deg,${h},${rgb(mix(c,K,.3))})`)}
+function setTh(k,x){TH[k]=x;applyTh()}
+function applyTh(){const r=document.documentElement;r.dataset.mode=TH.mode==='auto'?(tg.colorScheme==='light'?'light':'dark'):TH.mode;try{localStorage.setItem('th',JSON.stringify(TH))}catch(e){}
+$('mdr').innerHTML=MODES.map(m=>`<button class="${TH.mode===m[0]?'':'alt'}" onclick="setTh('mode','${m[0]}')">${m[1]}</button>`).join('');
+applyBrand(BRAND);
+try{const c=getComputedStyle(r).getPropertyValue('--bg').trim();tg.setHeaderColor(c);tg.setBackgroundColor(c)}catch(e){}}
+try{tg.onEvent('themeChanged',()=>TH.mode==='auto'&&applyTh())}catch(e){}
+function dayBanner(d){const e=$('cday');if(!d.bname){e.hidden=true;return}e.hidden=false;
+e.innerHTML=`<i class="dot"></i><div><b>🎨 ${esc(d.bname)}</b> <small>· ${esc(d.bmood)}</small><br><small>Next day: an interesting new colour ✨</small></div>`}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D)api('home')});
+// ---------- header ----------
+const me=tg.initDataUnsafe?.user,NAME=me?[me.first_name,me.last_name].filter(Boolean).join(' '):'';
+const bdg=l=>l==2?'<span class="bd p">👑 Premium</span>':l==1?'<span class="bd v">✔ Verified</span>':'';
+if(me){$('hi').textContent=NAME;$('av').textContent=[...me.first_name][0];$('un').textContent=(me.username?'@'+me.username+' · ':'')+'ID '+me.id;if(me.photo_url)photo(me.photo_url)}
 function photo(u){const i=new Image();i.onload=()=>$('av').replaceChildren(i);i.src=u}
-const show=n=>['earn','ads','wal','me','adm'].forEach(i=>{$(i).hidden=i!==n;$('n-'+i).className=i===n?'on':''});
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.className='on';clearTimeout(tt);tt=setTimeout(()=>t.className='',3200)}
+const SEC=['earn','ads','wal','me','adm'];
+const show=n=>SEC.forEach(i=>{$(i).hidden=i!==n;$('n-'+i).className=i===n?'on':''});
 const ask=(q,a,d)=>tg.showConfirm(q,ok=>ok&&api(a,d));
+const askA=(q,op,d)=>ask(q,'a_'+op,d),adm=(op,d)=>api('a_'+op,d);
 const cancel=id=>ask('Cancel this job?','cancel',{job:id});
-let busy=false,jobs=[],kind='',D;
-function filt(k){kind=k;document.querySelectorAll('.chips button').forEach((b,i)=>b.className=['','tg','link'][i]===k?'':'alt');D&&draw(D)}
-function copy(){navigator.clipboard.writeText(D.link).then(()=>tg.showAlert('Link copied'),()=>tg.showAlert(D.link))}
+let busy=false,jobs=[],kind='',D,AT='ov',AD={};
+function filt(k){kind=k;document.querySelectorAll('.chips button').forEach((b,i)=>{if(i<3)b.className=['','tg','link'][i]===k?'':'alt'});D&&draw(D)}
+function copy(){navigator.clipboard.writeText(D.link).then(()=>toast('Link copied'),()=>toast(D.link))}
 function share(){D&&tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(D.link)+'&text='+encodeURIComponent('Join me and earn USDT'))}
 async function api(action,data={}){if(busy)return;busy=true;document.body.style.cursor='wait';
-try{const d=await(await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,action,...data})})).json();
-if(d.need)lock(d);else if(d.jobs){unlock();draw(d)}else $('bal').textContent=d.msg;if(d.msg)tg.showAlert(d.msg)}catch(e){tg.showAlert('Network error, please try again.')}finally{busy=false}}
-function lock(d){if(d.need==='verify')return location.replace('/verify'+location.hash);
-document.querySelectorAll('section,nav,#bal').forEach(e=>e.style.display='none');$('gate').hidden=false;
+try{const d=await(await fetch('/api/app',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,action,...await dev(),...data})})).json();
+if(d.brand){applyBrand(d.brand);dayBanner(d)}if(d.need)lock(d);else if(d.view)renderAdm(d.view,d.data);else if(d.jobs){unlock();draw(d)}else if(!D)$('bal').textContent=d.msg;
+if(d.msg)toast(d.msg)}catch(e){toast('Network error, please try again.')}finally{busy=false;document.body.style.cursor=''}}
+function lock(d){document.querySelectorAll('section,nav,#bal').forEach(e=>e.style.display='none');$('gate').hidden=false;
+if(d.need==='verify'){$('gate').innerHTML='<h2>Verification needed</h2><small>Go back to the bot chat, tap 🔐 Verify, then open Task again.</small><button onclick="tg.close()">Back to bot</button>';return}
 $('gate').innerHTML='<h2>Join our channels to unlock</h2>'+d.channels.map((c,i)=>`<button class="alt" id="ch${i}">📢 ${esc(c.title)}</button>`).join('')+`<button onclick="api('home')">✅ I've joined all</button>`;
 d.channels.forEach((c,i)=>$('ch'+i).onclick=()=>tg.openTelegramLink(c.link))}
 function unlock(){$('gate').hidden=true;document.querySelectorAll('section,nav,#bal').forEach(e=>e.style.display='')}
-function draw(d){D=d;$('n-adm').hidden=$('addjob').hidden=!d.admin;if(!v('rw'))$('rw').value=d.wallet;
-$('top').innerHTML=d.top.map((t,i)=>`<div class="line"><span>${['🥇','🥈','🥉'][i]||i+1} ${esc(t.name)}</span><b>${t.refs}</b></div>`).join('')||'<small>No referrals yet.</small>';
+// ---------- member screens ----------
+function draw(d){D=d;$('ci').hidden=!(d.checkin>0);if(d.checkin>0){$('cit').textContent='Come back every day for a bonus';$('cib').disabled=d.checked;$('cib').textContent=d.checked?'✓ Checked in today':'Claim +'+m3(d.checkin)}
+if(NAME)$('hi').innerHTML=esc(NAME)+bdg(d.badge);
+{const own=(l,t)=>d.badge>=l?'<button disabled>Owned</button>':`<button onclick="ask('Buy this badge from your task earnings?','buybadge',{tier:'${t}'})">${m3(l==2&&d.badge?d.pp-d.pv:l==1?d.pv:d.pp)}</button>`;
+$('bdg').innerHTML=`<div class="tier"><div><b>✔ Verified</b><br><small>Blue check next to your name</small></div>${own(1,'v')}</div><div class="tier"><div><b>👑 Premium</b><br><small>Gold crown badge${d.badge==1?' · upgrade price':''}</small></div>${own(2,'p')}</div><small>Task earnings: ${m3(d.earn)}</small>`}
+$('n-adm').hidden=!d.admin;$('addjob').hidden=!can('jb');if(!v('rw'))$('rw').value=d.wallet;
+$('top').innerHTML=d.top.map((t,i)=>`<div class="line"><span>${['🥇','🥈','🥉'][i]||i+1} ${esc(t.name)}${bdg(t.badge)}</span><b>${t.refs}</b></div>`).join('')||'<small>No referrals yet.</small>';
 if(d.support){$('sup').hidden=false;$('sup').onclick=()=>tg.openTelegramLink('https://t.me/'+d.support)}
-$('queue').innerHTML=d.queue.map(q=>`<div class="c">${esc(q.text)}<div class="row">${[1,0].map(o=>`<button class="${o?'':'alt'}" onclick="ask('${o?'Approve':'Reject'} this? ${q.kind==='w'&&o?'Pay first.':''}','admin',{kind:'${q.kind}',id:'${q.id}',ok:${o}})">${o?(q.kind==='w'?'Paid':'Approve'):'Reject'}</button>`).join('')}</div></div>`).join('')||'<div class="c m">Nothing pending.</div>';
-jobs=d.jobs;$('ref').textContent=`${d.refs} referrals · $${d.refbal.toFixed(3)} balance`;
-$('hist').innerHTML=d.history.map(h=>`<div class="line"><div>${esc(h.title)}<br><small>${h.date} · ${h.status}</small></div><b>$${h.amount.toFixed(3)}</b></div>`).join('')||'<small>No activity yet.</small>';if(d.pic)photo(d.pic);
-$('bal').className='c bal';$('bal').innerHTML=`<div><small>Task earnings</small><b>$${d.earn.toFixed(3)}</b></div><div><small>Referral balance</small><b>$${d.refbal.toFixed(3)}</b></div>`;
-$('list').innerHTML=jobs.map((j,i)=>kind&&j.type!==kind?'':`<div class="c"><div class="top"><div><h2>${esc(j.title)}</h2><small>${j.type==='tg'?'Telegram join':'Screenshot task'} · ${j.left} left</small></div><span class="pill">+$${j.reward}</span></div>${j.type==='link'?`<input type="file" accept="image/*" id="f${i}">`:''}<div class="row"><button class="alt" onclick="openJob(${i})">Open</button><button onclick="claim(${i})">${j.type==='tg'?'Verify':'Submit proof'}</button></div>${d.admin?`<button class="alt" onclick="cancel('${j.id}')">Remove job</button>`:''}</div>`).join('')||'<div class="c m">No tasks right now. Check back soon.</div>';
-$('mine').innerHTML=d.mine.map(j=>`<div class="c"><div class="top"><h2>${esc(j.title)}</h2><span class="pill">${j.status}</span></div><small>${j.left} slots left</small>${j.status==='active'||j.status==='review'?`<button class="alt" onclick="cancel('${j.id}')">Cancel & refund</button>`:''}</div>`).join('');
+jobs=d.jobs;$('ref').textContent=`${d.refs} referrals · ${m3(d.refbal)} balance`;
+$('hist').innerHTML=d.history.map(h=>`<div class="line"><div>${esc(h.title)}<br><small>${h.date} · ${h.status}</small></div><b>${m3(h.amount)}</b></div>`).join('')||'<small>No activity yet.</small>';if(d.pic)photo(d.pic);
+$('bal').className='c bal';$('bal').innerHTML=`<div><small>Task earnings</small><b>${m3(d.earn)}</b></div><div><small>Referral balance</small><b>${m3(d.refbal)}</b></div>`;
+$('list').innerHTML=jobs.map((j,i)=>kind&&j.type!==kind?'':`<div class="c"><div class="top"><div><h2>${esc(j.title)}${j.new?'<span class="new">NEW</span>':''}</h2><small>${j.type==='tg'?'Telegram join':'Screenshot task'} · ${j.left} left</small></div><span class="pill">+$${j.reward}</span></div>${j.type==='link'?`<input type="file" accept="image/*" id="f${i}">`:''}<div class="row"><button class="alt" style="flex:1" onclick="openJob(${i})">Open</button><button style="flex:1" onclick="claim(${i})">${j.type==='tg'?'Verify':'Submit proof'}</button></div>${d.admin?`<button class="alt" onclick="cancel('${j.id}')">Remove job</button>`:''}</div>`).join('')||'<div class="c m">No tasks right now. Check back soon.</div>';
 $('min').textContent=`Minimum $${d.minwd}`;if(!v('wallet'))$('wallet').value=d.wallet}
 async function openJob(i){const j=jobs[i],u=j.url;if(j.type==='tg')await api('start',{job:j.id});u.startsWith('https://t.me/')?tg.openTelegramLink(u):tg.openLink(u)}
-async function claim(i){const j=jobs[i];let image='';if(j.type==='link'){const f=$('f'+i).files[0];if(!f)return tg.showAlert('Choose a screenshot first');
+async function claim(i){const j=jobs[i];let image='';if(j.type==='link'){const f=$('f'+i).files[0];if(!f)return toast('Choose a screenshot first');
 const b=await createImageBitmap(f),c=document.createElement('canvas'),k=Math.min(1,1280/Math.max(b.width,b.height));c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);image=c.toDataURL('image/jpeg',.7)}
 api('submit',{job:j.id,image})}
-api('home')
+// ---------- owner / admin panel ----------
+const TABS=[['ov','📊 Overview'],['rq','🧾 Review'],['wd','💸 Withdrawals'],['jb','💼 Jobs'],['ch','📢 Channels'],['us','👥 Users'],['st','⚙️ Settings'],['ad','🛡 Admins']];
+const TP={rq:['rq','wd'],wd:['wd'],jb:['jb'],ch:['ch'],us:['us'],st:['st']};
+const can=t=>!!D&&D.admin&&(t==='ov'||(t==='ad'?D.owner:D.owner||TP[t].some(p=>(D.perms||[]).includes(p))));
+function showAdm(t){show('adm');atab(t&&can(t)?t:can(AT)?AT:'ov')}
+function atab(t,x={}){AT=t;$('asub').innerHTML=TABS.filter(a=>can(a[0])).map(a=>`<button class="${a[0]===AT?'':'alt'}" onclick="atab('${a[0]}')">${a[1]}</button>`).join('');
+$('apane').innerHTML='<div class="c m">Loading…</div>';api('a_'+t,x)}
+const av=p=>`<span class="pa">${p.pic?`<img src="${p.pic}">`:esc([...(p.name||'U')][0])}</span>`;
+const who=p=>`<div class="who">${av(p)}<div><b>${esc(p.name)}</b>${bdg(p.badge)}<br><small>ID ${p.id}${p.un?' · @'+esc(p.un):''}</small></div></div>`;
+const kv=(a,b)=>`<div class="kv"><span>${a}</span><span>${b}</span></div>`,tgl=id=>{$(id).hidden=!$(id).hidden};
+let RQ=[],PP={},RS=[],WDR=[],JBR=[],CHR=[],ADR=[];
+function rqDo(i,ok,reason){const q=RQ[i];askA(ok?(q.kind==='w'?'Mark as paid? Pay it first.':'Approve this?'):'Reject this?','rq_'+(ok?'ok':'no'),{kind:q.kind,id:q.id,reason,back:q.back,f:q.f,page:q.page})}
+function wdBtns(i,tag){return `<div class="row"><button style="flex:1" onclick="wdDo(${i},1)">✅ Paid</button><button class="bad" style="flex:1" onclick="wdDo(${i},0)">❌ Reject</button></div>`}
+function wdDo(i,ok){const r=WDR[i],a=AD.wd;askA(ok?'Mark as paid? Pay it first.':'Reject this withdrawal?','rq_'+(ok?'ok':'no'),{kind:'w',id:r.id,back:'wd',f:a.f,page:a.page})}
+const colCard=x=>`<div class="c"><h2>🎨 App colours</h2><small>Everyone sees these. With rotation on, the whole app changes colour by itself at midnight (Bangladesh time): 7 days, 7 colours.</small>
+<div class="row"><button style="flex:1" class="${x.brand_mode==='daily'?'':'alt'}" onclick="adm('st_set',{key:'brand_mode',value:'daily'})">🔄 7-day rotation</button><button style="flex:1" class="${x.brand_mode==='daily'?'alt':''}" onclick="adm('st_set',{key:'brand_mode',value:'fixed'})">📌 One fixed colour</button></div>
+<small>Weekly colours · tap a colour to preview it on your screen</small>
+${x.week.map((w,i)=>`<div class="row"><b style="width:38px;align-self:center">${DAYS[i]}</b><input type="color" id="wc${i}" value="${w.c}" oninput="applyBrand(this.value)" style="flex:none;width:58px"><input id="wn${i}" value="${esc(w.n)}" maxlength="24"></div>`).join('')}
+<button onclick="saveWeek()">Save weekly colours</button><button class="alt" onclick="askA('Reset all 7 colours to the defaults?','st_set',{key:'week',value:'reset'})">Reset to defaults</button>
+<small>Or use one colour every day</small><div class="row"><input type="color" id="fx" value="${x.brand}" oninput="applyBrand(this.value)" style="flex:none;width:58px"><button onclick="adm('st_set',{key:'brand',value:v('fx')})">Use this colour</button></div>
+</div>`;
+function saveWeek(){adm('st_set',{key:'week',value:JSON.stringify(DAYS.map((_,i)=>({c:v('wc'+i),n:v('wn'+i)})))})}
+const FLD=[['reward','Reward per referral (USDT)',0],['budget','Total referral budget (USDT)',0],['tiers','Withdraw tiers (e.g. 3,6,10)',0],['minwd','Minimum task withdrawal (USDT)',1],['fee','Ad fee %',1],['payid','Deposit Binance Pay ID',1],['support','Support username',1],['checkin','Daily check-in bonus (USDT, 0 = off)',1],['badge_v','✔ Verified badge price (USDT)',1],['badge_p','👑 Premium badge price (USDT)',1]];
+const fld=(x,f)=>`<small>${f[1]}</small><div class="row"><input id="st_${f[0]}" value="${esc(x[f[0]])}"><button onclick="adm('st_set',{key:'${f[0]}',value:v('st_${f[0]}')})">Save</button></div>`;
+const R={
+ov:x=>`<div class="c"><h2>📊 Overview</h2><div class="g4"><div><small>Total users</small><b>${nf(x.users)}</b><small>${nf(x.verified)} verified</small></div><div><small>Today's jobs</small><b>${nf(x.jobs_today)}</b><small>${nf(x.done_today)} tasks done</small></div><div><small>Total owed</small><b>${m3(x.owed)}</b><small>unpaid balances</small></div><div><small>Paid out</small><b>${m3(x.paid)}</b><small>all time</small></div><div><small>Pending proofs</small><b>${nf(x.pend_proof)}</b></div><div><small>Pending withdrawals</small><b>${nf(x.pend_wd)}</b></div><div><small>Blocked</small><b>${nf(x.banned)}</b><small>${nf(x.dups)} duplicates</small></div><div><small>Referrals</small><b>${nf(x.refs)}</b><small>${nf(x.left)} left in budget</small></div></div></div>
+<div class="c"><div class="top"><h2>Referral campaign</h2><span class="pill ${x.active?'':'off'}">${x.active?'running':'paused'}</span></div><small>Budget used ${m3(x.credited)} of ${m3(x.budget)}</small><button onclick="askA('${x.active?'Pause':'Resume'} the referral campaign?','st_set',{key:'active',value:'${x.active?0:1}'})">${x.active?'⏸ Pause campaign':'▶️ Resume campaign'}</button></div>`,
+rq:x=>{RQ=x.items;PP=x.people;RS=x.reasons;return x.items.map((q,i)=>{const p=PP[q.uid]||{id:q.uid,name:'User'};let b='',ok='Approve';
+if(q.kind==='s')b=`<b>🧾 ${esc(q.title)}</b><br><small>Proof · reward ${m3(q.reward)} · ${q.at}</small>${q.has_img?`<button class="alt" onclick="adm('rq_img',{id:'${q.id}'})">🖼 View screenshot</button><div data-img="${q.id}"></div>`:''}`;
+else if(q.kind==='w'){ok='Paid';b=`<b>💸 Withdrawal ${m3(q.amount)}</b><br><small>${q.type==='task'?'Task earnings':'Referral'} · ${q.at}</small>${kv('Binance Pay ID','<b>'+esc(q.wallet)+'</b>')}`}
+else if(q.kind==='d')b=`<b>💵 Deposit ${m3(q.amount)}</b><br><small>Order ${esc(q.id)} · ${q.at}</small>`;
+else b=`<b>📣 Job to approve</b><br>${esc(q.title)}<br><small>${esc(q.url)}</small>`;
+const rej=q.kind==='s'?`<button class="bad" style="flex:1" onclick="tgl('rs${i}')">Reject</button>`:`<button class="bad" style="flex:1" onclick="rqDo(${i},0)">Reject</button>`;
+return `<div class="c">${who(p)}<div style="margin-top:10px">${b}</div><div class="row"><button style="flex:1" onclick="rqDo(${i},1)">${ok}</button>${rej}</div>${q.kind==='s'?`<div id="rs${i}" hidden><small>Why are you rejecting it?</small>${RS.map((r,k)=>`<button class="alt" onclick="rqDo(${i},0,${k})">${esc(r)}</button>`).join('')}</div>`:''}</div>`}).join('')||'<div class="c m">Nothing waiting for review 🎉</div>'},
+wd:x=>{WDR=x.rows;const c=x.counts,f=(k,t)=>`<button class="${x.f===k?'':'alt'}" onclick="atab('wd',{f:'${k}'})">${t} (${c[k]})</button>`;
+return `<div class="chips">${f('p','⏳ Pending')}${f('d','✅ Paid')}${f('r','❌ Rejected')}${f('a','📜 All')}</div>`+x.rows.map((r,i)=>{const p=x.people[r.uid]||{id:r.uid,name:'User'};
+return `<div class="c"><div class="top">${who(p)}<span class="pill ${r.status==='rejected'?'off':''}">${r.status}</span></div><div style="margin-top:10px"><b>${m3(r.amount)}</b> · <small>${r.type==='task'?'Task earnings':'Referral'}</small>${kv('Binance Pay ID','<b>'+esc(r.wallet)+'</b>')}${kv('Requested',r.at)}${r.done?kv('Finished',r.done):''}</div>${r.status==='pending'?wdBtns(i):''}</div>`}).join('')||'<div class="c m">Nothing here.</div>'
++`<div class="row"><button class="alt" style="flex:1" ${x.page>0?'':'disabled'} onclick="atab('wd',{f:'${x.f}',page:${x.page-1}})">◀ Prev</button><button class="alt" style="flex:1" ${x.page<x.pages-1?'':'disabled'} onclick="atab('wd',{f:'${x.f}',page:${x.page+1}})">Next ▶</button></div><small>Page ${x.page+1} / ${x.pages}</small>`},
+jb:x=>{JBR=x.rows;return (x.reqs.length?`<h2>📥 Job requests (${x.reqs.length})</h2>`+x.reqs.map((q,i)=>`<div class="c">${who(q.p)}<div style="margin-top:8px">${esc(q.text)}<br><small>${q.at}</small></div><textarea id="rp${i}" rows="2" placeholder="Reply to this member"></textarea><div class="row"><button style="flex:1" onclick="adm('jb_reply',{id:'${q.id}',text:v('rp${i}')})">💬 Reply</button><button class="alt" style="flex:1" onclick="adm('jb_rdone',{id:'${q.id}'})">✔ Done</button></div></div>`).join(''):'')+
+`<div class="c"><h2>➕ Post a new job</h2><select id="jtype"><option value="tg">Telegram channel join</option><option value="link">YouTube / website task</option></select><input id="jtitle" placeholder="Title / instructions"><input id="jurl" placeholder="@channel or https:// link"><div class="row"><input id="jrew" type="number" step="any" placeholder="Reward (USDT)"><input id="jslots" type="number" placeholder="Quantity"></div><button onclick="adm('jb_create',{type:v('jtype'),title:v('jtitle'),url:v('jurl'),reward:v('jrew'),slots:v('jslots')})">Publish job</button><small>Every active member gets a bot notification the moment it goes live. For a channel job the bot must be admin there.</small></div><h2>Your jobs</h2>`+(x.rows.map((j,i)=>`<div class="c"><div class="top"><div><b>${esc(j.title)}</b><br><small>${j.type==='tg'?'Telegram join':'Screenshot task'} · +$${j.reward} · ${j.left} slots left</small></div><span class="pill ${j.status==='active'?'':'off'}">${j.status}</span></div><small>${esc(j.url)}</small>${kv('Waiting for review',j.pending)}${kv('Approved',j.done)}
+<div class="row"><input id="sl${i}" type="number" placeholder="Add slots"><button onclick="adm('jb_slots',{job:'${j.id}',n:v('sl${i}')})">+ Add</button></div>
+<button class="alt" onclick="adm('jb_${j.status==='paused'?'resume':'pause'}',{job:'${j.id}'})">${j.status==='paused'?'▶️ Resume job':'⏸ Pause job'}</button><button class="bad" onclick="askA('Cancel this job?','jb_cancel',{job:'${j.id}'})">Cancel job</button></div>`).join('')||'<div class="c m">No jobs yet.</div>')},
+ch:x=>{CHR=x.rows;return `<div class="c"><h2>📢 Required channels</h2><small>Members must join <b>every</b> channel below before the bot starts working for them. Add the bot as admin in the channel first.</small><input id="chn" placeholder="@channel or -100… ID"><input id="chl" placeholder="Invite link (only for private channels)"><button onclick="adm('ch_add',{chat:v('chn'),link:v('chl')})">➕ Add channel</button></div>`+
+x.rows.map((c,i)=>`<div class="c"><div class="top"><div><b>${esc(c.title)}</b><br><small>${c.un?'@'+esc(c.un)+' · ':''}ID ${c.id}</small></div><span class="pill ${c.bot_admin?'':'off'}">${c.bot_admin?'bot admin ✓':'bot not admin'}</span></div>${kv('Members',c.members==null?'?':nf(c.members))}<button class="alt" onclick="tg.openTelegramLink('${esc(c.link)}')">Open channel</button><button class="bad" onclick="askA('Remove this channel from the required list?','ch_del',{id:'${c.id}'})">Remove</button></div>`).join('')||'<div class="c m">No required channels yet.</div>'},
+us:x=>{const u=x.user;return `<div class="c"><h2>👥 Find a member</h2><div class="row"><input id="usq" value="${esc(x.q)}" placeholder="Telegram ID or @username"><button onclick="adm('us',{q:v('usq')})">Find</button></div>${x.err?`<small>${esc(x.err)}</small>`:''}</div>`+
+(u?`<div class="c">${who(u)}<div style="margin-top:10px">${kv('Status',(u.banned?'🚫 blocked':u.verified?'✅ verified':'⏳ not verified')+(u.dup?' · ⚠️ duplicate device':''))}${kv('Referrals',u.refs)}${kv('Referral balance',m3(u.balance))}${kv('Task earnings',m3(u.earn))}${kv('Withdrawals',u.wds)}${kv('Pay ID',esc(u.wallet)||'—')}${u.ref_by?kv('Referred by',u.ref_by):''}${u.dup&&u.dup_of?kv('Same device as',u.dup_of):''}${u.flag?kv('Looks like',u.flag):''}</div>
+<button class="${u.banned?'':'bad'}" onclick="askA('${u.banned?'Unblock':'Block'} this member?','us_${u.banned?'unban':'ban'}',{id:${u.id}})">${u.banned?'✅ Unblock':'🚫 Block member'}</button>
+${u.dup?`<button class="alt" onclick="askA('Approve this account and pay its referrer?','us_undup',{id:${u.id}})">✔ Approve duplicate account</button>`:''}<button class="alt" onclick="askA('Release this member\\'s device?','us_free',{id:${u.id}})">📱 Release device</button>
+${D&&D.owner?`<textarea id="usm" rows="3" placeholder="Message to this member"></textarea><button class="alt" onclick="adm('us_msg',{id:${u.id},text:v('usm')})">💬 Send message</button>`:''}</div>`:'')+
+`<div class="c"><h2>Newest members</h2>${x.recent.map(r=>`<div class="line" onclick="atab('us',{q:'${r.id}'})" style="cursor:pointer"><span>${esc(r.name)}<br><small>ID ${r.id}${r.un?' · @'+esc(r.un):''}</small></span><b>›</b></div>`).join('')}</div>
+<div class="c"><h2>📣 Message everyone</h2><textarea id="bc" rows="4" placeholder="Write an announcement"></textarea><button onclick="ask('Send this to ALL members?','a_us_bcast',{text:v('bc')})">Send to everyone</button></div>`},
+st:x=>{const o=D&&D.owner;return `<div class="c"><h2>Referral settings</h2>${FLD.filter(f=>!f[2]).map(f=>fld(x,f)).join('')}<small>Budget used ${m3(x.credited)}</small></div>`+(o?colCard(x)+`<div class="c"><h2>Owner settings</h2>${FLD.filter(f=>f[2]).map(f=>fld(x,f)).join('')}<button class="alt" onclick="adm('st_set',{key:'notify',value:'${x.notify?0:1}'})">New-job alerts: ${x.notify?'ON ✓ (tap to turn off)':'OFF (tap to turn on)'}</button><small>Badge sales so far: ${m3(x.badge_sales)}</small></div>`:'<div class="c m">Payment, fee and badge settings are owner-only.</div>')},
+ad:x=>{ADR=x.rows;return `<div class="c"><h2>🛡 Admins (${x.rows.length})</h2><small>You decide what each admin can do. New admins start with Review, Jobs and Members. Change it any time and it applies instantly.</small><div class="row"><input id="adi" inputmode="numeric" placeholder="Telegram ID (must have opened the bot)"><button onclick="adm('ad_add',{id:v('adi')})">Add</button></div></div>`+
+x.rows.map((a,i)=>`<div class="c"><div class="top">${who(a)}<span class="pill ${a.on?'':'off'}">${a.role==='owner'?'owner':a.on?'active':'view only'}</span></div>${a.role==='owner'?'<small>Full access</small>':`<div style="margin-top:8px">${PL.map(p=>`<label class="chk"><input type="checkbox" id="pm${i}_${p[0]}" ${a.perms.includes(p[0])?'checked':''}>${p[1]}</label>`).join('')}</div><button onclick="savePerm(${i})">💾 Save permissions</button><button class="alt" onclick="askA('${a.on?'Switch this admin to view-only?':'Enable this admin again?'}','ad_${a.on?'off':'on'}',{id:${a.id}})">${a.on?'🔒 Pause all powers (view only)':'✅ Enable'}</button>${a.removable?`<button class="bad" onclick="askA('Remove this admin?','ad_del',{id:${a.id}})">Remove admin</button>`:'<small>Set in server settings, so it can only be paused.</small>'}`}</div>`).join('')}};
+const PL=[['rq','Review proofs & deposits'],['wd','Pay & reject withdrawals'],['jb','Post & manage jobs, answer requests'],['ch','Manage required channels'],['us','Manage members & broadcast'],['st','Edit referral settings']];
+function savePerm(i){adm('ad_perm',{id:ADR[i].id,perms:PL.map(p=>p[0]).filter(k=>$('pm'+i+'_'+k).checked)})}
+function renderAdm(w,x){if(w==='img'){const e=document.querySelector('[data-img="'+x.id+'"]');if(e)e.innerHTML=x.src?`<img class="shot" src="${x.src}">`:'<small>No image</small>';return}
+AD[w]=x;if(w===AT)$('apane').innerHTML=R[w](x)}
+applyTh();api('home')
 </script></body></html>
