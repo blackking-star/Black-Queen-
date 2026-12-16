@@ -154,6 +154,9 @@ async def act(bot, u, d):
     db, uid, a, s = B.db, u["_id"], d.get("action"), await B.S()
     OWN = uid == B.OWNER_ID  # the owner has no limits, cooldowns or join checks
     admin = "jb" in perms_of(s, uid) and (uid == B.OWNER_ID or uid not in s["disabled_admins"])
+    if a.startswith("x_"):
+        import ext
+        return await ext.act(uid, a, d)
     if a == "refwithdraw":
         wallet = str(d.get("wallet", "")).strip()
         if not (wallet.isdigit() and 6 <= len(wallet) <= 15):
@@ -490,6 +493,8 @@ async def setbadge(update, ctx):
 
 
 def register(app):
+    import ext
+    ext.register(app)
     app.add_handler(CommandHandler("setbadge", setbadge))
     app.add_handler(CommandHandler("msg", msg_cmd))
     app.add_handler(CallbackQueryHandler(on_review, pattern=r"^m:[sjd]:.+:[01]$"))
