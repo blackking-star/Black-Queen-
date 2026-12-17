@@ -84,34 +84,49 @@ input[type=checkbox]{width:22px;min-height:22px;height:22px;margin:0;padding:0;a
 @keyframes au{0%,100%{transform:scale(.88);opacity:.55}50%{transform:scale(1.08);opacity:1}}@keyframes hue2{to{filter:hue-rotate(360deg)}}@keyframes cr{50%{transform:translate(-50%,-4px)}}
 @media (prefers-reduced-motion:reduce){.nm,.sd,.avw::before,.avw::after{animation:none!important}}
 </style><style>
-html,html[data-mode]{color-scheme:light!important;--bg:#e3e7ed!important;--tx:#1f2a3d!important;--m:#56607a!important;--b:transparent!important;--c1:#e3e7ed!important;--c2:#e3e7ed!important;--in:#eef1f5!important;--a:linear-gradient(135deg,#07a877,#047a55)!important;--g:#047a55!important;--bt:#fff!important;--sh:#047a5540!important;--bal:linear-gradient(135deg,#07a877,#047a55)!important}
-body{background:#e3e7ed!important}body::before{display:none}
-.c,.g button{background:#e3e7ed;box-shadow:6px 6px 14px #b9c0cc,-6px -6px 14px #fff!important;border-radius:20px}
-#bal,#bal *{color:#fff!important}#theme{display:none}
-nav{background:#057a50!important}nav button{color:#cdeee0!important;background:none!important;box-shadow:none!important}nav button.on{color:#fff!important;font-weight:800}
-.g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.g button{color:#1f2a3d;border:0;padding:12px 4px;font-size:12px;margin:0;width:100%}.g i{display:block;font-style:normal;font-size:28px}
+html,html[data-mode]{color-scheme:light!important;--bg:#fff!important;--tx:#201a33!important;--m:#655f7d!important;--b:#e9e5f5!important;--c1:#fff!important;--c2:#fff!important;--in:#f7f5fd!important;--a:#5b2bb5!important;--g:#5b2bb5!important;--bt:#fff!important;--sh:#5b2bb533!important;--bal:#2c1459!important}
+body{background:#fff!important}body::before{display:none}#theme,header button{display:none}
+header{background:#f3effc;border-radius:22px;padding:14px;margin-bottom:14px}
+.c{background:#fff;border:1px solid #e9e5f5;border-radius:18px;box-shadow:0 2px 10px #2c14590f}
+#bal,#bal *{color:#fff!important}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.g button{background:#f7f5fd;color:#201a33;border:0;box-shadow:none;border-radius:16px;padding:12px 4px;font-size:12px;margin:0;width:100%}.g i{display:block;font-style:normal;font-size:28px}
+nav{background:#fff!important;border-top:1px solid #e9e5f5;overflow:visible!important}nav button{color:#655f7d!important;background:none!important;box-shadow:none!important;font-size:11px}nav button i{display:block;font-style:normal;font-size:21px}nav button.on{color:#5b2bb5!important;font-weight:800}
+#n-home i{width:52px;height:52px;line-height:52px;margin:-26px auto 0;border-radius:50%;background:#5b2bb5;border:4px solid #fff}
+.row2{display:flex;justify-content:space-between;gap:10px;padding:11px 12px;margin:8px 0;background:#f7f5fd;border-radius:12px}.row2 b{text-align:right;word-break:break-all}
+header button{display:block!important}
+#hi{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;word-break:break-word;display:block}
+html[data-ui=dark]{color-scheme:dark!important;--bg:#12131a!important;--tx:#f1f2f7!important;--m:#a7abbd!important;--b:#2c2f3d!important;--c1:#1c1e28!important;--c2:#1c1e28!important;--in:#252836!important}
+html[data-ui]{--a:var(--acc,#5b2bb5)!important;--g:var(--acc,#5b2bb5)!important;--bal:var(--acc,#5b2bb5)!important}
+html[data-ui=dark] body,html[data-ui=dark] nav,html[data-ui=dark] .c{background:var(--c1)!important;color:var(--tx)}
+html[data-ui=dark] body{background:var(--bg)!important}
+html[data-ui=dark] .g button,html[data-ui=dark] .row2,html[data-ui=dark] header{background:#252836!important;color:var(--tx)}
+nav button.on,#n-home i{color:var(--acc,#5b2bb5)!important}#n-home i{background:var(--acc,#5b2bb5)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cards .row2{display:block;margin:0}.cards b{display:block;text-align:left;color:var(--acc,#5b2bb5)}
+#fab{position:fixed;right:14px;bottom:100px;width:52px;height:52px;border-radius:50%;padding:0;font-size:22px;z-index:5;margin:0}
+.sw{width:42px;height:42px;border-radius:50%;border:0;margin:4px}
 </style></head><body>
 <div id="gate" class="c" hidden></div>
-<header><div class="avw" id="avw"><i id="av">★</i></div><div><b id="hi">Welcome</b><small id="un">Complete tasks. Earn USDT.</small></div><button class="ic" onclick="$('theme').hidden=!$('theme').hidden" aria-label="Theme">🎨</button></header>
+<header><div class="avw" id="avw"><i id="av">★</i></div><div><b id="hi">Welcome</b><small id="un">Complete tasks. Earn USDT.</small></div><button class="ic" onclick="$('ui').hidden=!$('ui').hidden" aria-label="রং">🎨</button></header><div id="ui" class="c" hidden><h2>থিম ও রং</h2><button onclick="setUi('light')">☀️ সাদা</button><button onclick="setUi('dark')">🌙 ডার্ক</button><div id="sws"></div></div><button id="fab" onclick="go('spt')()" aria-label="Support">🎧</button>
 <div id="cday" class="cd" hidden></div>
 <div id="theme" class="c" hidden><h2>🎨 Appearance</h2><small>Choose how the app looks for you.</small><div class="chips" id="mdr"></div>
 </div>
 <div id="bal" class="c">Loading…</div>
-<section id="home"><div class="c"><h2>Quick Actions</h2><div id="gbox" hidden><input id="gcode" placeholder="গিফট কোড"><button onclick="api('x_gift',{code:v('gcode')})">কোড নিন</button></div><div class="g" id="grid"></div></div></section>
-<section id="team" hidden><div class="c"><h2>মাই টিম (৩ জেনারেশন)</h2><button onclick="api('x_team')">টিম দেখুন</button><button onclick="copy()">রেফার লিংক কপি</button><button onclick="share()">শেয়ার করুন</button></div></section>
-<section id="sup" hidden><div class="c"><h2>Support</h2><button onclick="help()">অ্যাডমিনের সাথে চ্যাট</button></div></section>
-<section id="earn" hidden><div id="ci" class="c" hidden><h2>🎁 Daily check-in</h2><small id="cit"></small><button id="cib" onclick="api('checkin')">Claim</button></div><button id="addjob" onclick="showAdm('jb')" hidden>➕ Add Job</button><div class="chips"><button onclick="filt('')">All tasks</button><button class="alt" onclick="filt('tg')">Telegram</button><button class="alt" onclick="filt('link')">YouTube / Web</button></div><div id="list"></div></section>
+<section id="home"><div class="c" id="note" hidden></div><div class="c"><h2>Quick Actions</h2><div id="gbox" hidden><input id="gcode" placeholder="গিফট কোড"><button onclick="api('x_gift',{code:v('gcode')})">কোড নিন</button></div><div class="g" id="grid"></div></div><div class="c"><h2>রেফারেল সিস্টেম</h2><div id="refcard"></div><button onclick="copy()">রেফার লিংক কপি করুন</button></div></section>
+<section id="team" hidden><div class="c"><h2>আপনার রেফারাল লিংক</h2><div class="row2"><b id="rl"></b></div><div class="cards" id="tsum"></div><button onclick="copy()">লিংক কপি করুন</button><button onclick="share()">শেয়ার করুন</button></div><div class="c"><h2>জেনারেশন ভিত্তিক টিম ও বোনাস</h2><div id="gens"></div></div><div class="c"><h2>রেফার করার নিয়ম</h2><p>১. আপনার লিংকে জয়েন করে ভেরিফাই করলে Gen 1 বোনাস।</p><p>২. তাদের রেফার Gen 2, তার পরের স্তর Gen 3।</p></div><div class="c"><h2>সরাসরি রেফার করা মেম্বার</h2><div id="refs"></div></div></section>
+<section id="shop" hidden><div class="c"><h2 id="lt"></h2><div id="lb"></div></div></section>
+<section id="spt" hidden><div class="c"><h2>Support</h2><button onclick="help()">অ্যাডমিনের সাথে চ্যাট</button><div id="links"></div></div></section>
+<section id="earn" hidden><div class="c"><h2>কাজের তালিকা</h2><button onclick="go('me')();$('hist').scrollIntoView()">🕘 History</button></div><div id="ci" class="c" hidden><h2>🎁 Daily check-in</h2><small id="cit"></small><button id="cib" onclick="api('checkin')">Claim</button></div><button id="addjob" onclick="showAdm('jb')" hidden>➕ Add Job</button><div class="chips"><button onclick="filt('')">All tasks</button><button class="alt" onclick="filt('tg')">Telegram</button><button class="alt" onclick="filt('link')">YouTube / Web</button></div><div id="list"></div></section>
 <section id="ads" hidden><div class="c"><h2>Advertise with us</h2><small>Want members, subscribers or visitors? Send your request to the owner. Payment (bKash) is arranged in chat and we set up the job for you.</small><textarea id="req" rows="5" placeholder="Channel or link, quantity, budget"></textarea><button onclick="api('request',{text:v('req')})">Send to owner</button></div></section>
-<section id="wal" hidden><div class="c"><h2>Withdraw task earnings</h2><div id="min"></div><input id="wallet" inputmode="numeric" placeholder="Your Binance Pay ID"><button onclick="ask('Withdraw all task earnings?','withdraw',{wallet:v('wallet')})">Withdraw all</button><small>Leaving a joined channel within 30 days removes that reward.</small></div>
+<section id="wal" hidden><div class="c"><h2>ইনকাম</h2><div class="cards" id="wcards"></div><div id="inc"></div><button onclick="go('me')();$('hist').scrollIntoView()">ইনকাম হিস্ট্রি</button><button onclick="open_('dep','ডিপোজিট')">ডিপোজিট করুন</button></div><div class="c"><h2>Withdraw task earnings</h2><div id="min"></div><input id="wallet" inputmode="numeric" placeholder="Your Binance Pay ID"><button onclick="ask('Withdraw all task earnings?','withdraw',{wallet:v('wallet')})">Withdraw all</button><small>Leaving a joined channel within 30 days removes that reward.</small></div>
 <div class="c"><h2>Withdraw referral earnings</h2><input id="rw" inputmode="numeric" placeholder="Your Binance Pay ID"><button onclick="ask('Withdraw referral earnings?','refwithdraw',{wallet:v('rw')})">Withdraw</button></div></section>
-<section id="me" hidden><div class="c"><h2>✨ Badges</h2><small>Buy a badge with your task earnings. It shows next to your name inside the app.</small><div id="bdg"></div></div>
+<section id="me" hidden><div class="c"><h2>অ্যাকাউন্ট তথ্য</h2><div class="cards" id="bals"></div><div id="info"></div><button onclick="copy()">রেফার লিংক কপি</button><button onclick="go('wal')()">উত্তোলন করুন</button></div><div class="c"><h2>✨ Badges</h2><small>Buy a badge with your task earnings. It shows next to your name inside the app.</small><div id="bdg"></div></div>
 <div class="c" id="prof"></div>
 <div class="c"><h2>Invite friends</h2><div id="ref" class="m"></div><div class="row"><button class="alt" style="flex:1" onclick="copy()">Copy link</button><button style="flex:1" onclick="share()">Share</button></div><small>You earn for every friend who joins and verifies.</small></div>
 <div class="c"><h2>Top referrers</h2><div id="top"></div></div>
 <div class="c"><h2>Recent activity</h2><div id="hist"></div></div>
 <div class="c"><h2>How it works</h2><details><summary>How do I earn?</summary><small>Open a task, complete it, then verify or send a screenshot.</small></details><details><summary>When is a proof approved?</summary><small>An admin checks it by hand and the bot messages you.</small></details><details><summary>How are payments made?</summary><small>By Binance Pay, after an admin reviews your request.</small></details><details><summary>Rules</summary><small>One account per device. Fake proofs or leaving joined channels can remove rewards.</small></details><button class="alt" id="sup" hidden>Contact support</button></div></section>
 <section id="adm" hidden><div class="chips" id="asub"></div><div id="apane"></div></section>
-<nav><button id="n-earn" onclick="show('earn')">☑ Tasks</button><button id="n-team" onclick="show('team')">👥 Team</button><button id="n-home" class="on" onclick="show('home')">🏠 Home</button><button id="n-wal" onclick="show('wal')">👛 Wallet</button><button id="n-me" onclick="show('me')">👤 Profile</button><button id="n-adm" onclick="showAdm()" hidden>⚙ Admin</button></nav>
+<nav><button id="n-earn" onclick="show('earn')"><i>☑</i>Tasks</button><button id="n-team" onclick="show('team')"><i>👥</i>Team</button><button id="n-home" class="on" onclick="show('home')"><i>🏠</i>Home</button><button id="n-wal" onclick="show('wal')"><i>👛</i>Wallet</button><button id="n-me" onclick="show('me')"><i>👤</i>Profile</button><button id="n-adm" onclick="showAdm()" hidden>⚙ Admin</button></nav>
 <div id="toast"></div>
 <script>
 const tg=Telegram.WebApp,$=i=>document.getElementById(i),v=i=>$(i).value;tg.ready();tg.expand();
@@ -188,18 +203,42 @@ const bdg=l=>l==2?'<span class="bd p">👑 Premium</span>':l==1?'<span class="bd
 if(me){$('hi').textContent=NAME;$('av').textContent=[...me.first_name][0];$('un').textContent=(me.username?'@'+me.username+' · ':'')+'ID '+me.id;if(me.photo_url)photo(me.photo_url)}
 function photo(u){const i=new Image();i.onload=()=>$('av').replaceChildren(i);i.src=CP||u}
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.className='on';clearTimeout(tt);tt=setTimeout(()=>t.className='',3200)}
-const SEC=['home','earn','team','ads','wal','me','sup','adm'];
+const SEC=['home','earn','team','ads','wal','me','shop','spt','adm'];
 const show=n=>SEC.forEach(i=>{$(i).hidden=i!==n;const b=$('n-'+i);if(b)b.className=i===n?'on':''});
 const ask=(q,a,d)=>tg.showConfirm(q,ok=>ok&&api(a,d));
 const askA=(q,op,d)=>ask(q,'a_'+op,d),adm=(op,d)=>api('a_'+op,d);
 const cancel=id=>ask('Cancel this job?','cancel',{job:id});
 const help=()=>D&&D.support?tg.openTelegramLink('https://t.me/'+D.support):toast('সাপোর্ট এখনো সেট করা হয়নি (/setsupport)');
 const go=n=>()=>{show(n);scrollTo(0,0)},tasks=k=>()=>{go('earn')();filt(k)},req=t=>()=>ask(t+' — অ্যাডমিনকে অনুরোধ পাঠাবেন?','request',{text:t});
-const GRID=[['📝','টাস্ক',tasks('')],['💼','মাইক্রো জব',tasks('link')],['📋','ছোট কাজ',tasks('tg')],['⌨️','টাইপিং জব',req('টাইপিং জব')],['❓','কুইজ জব',req('কুইজ জব')],['▶️','অ্যাডস আর্ন',tasks('link')],
+const GRID=[['📝','টাস্ক',tasks('')],['💼','মাইক্রো জব',tasks('link')],['📋','ছোট কাজ',tasks('tg')],['⌨️','টাইপিং জব',()=>open_('typing','টাইপিং জব')],['❓','কুইজ জব',()=>open_('quiz','কুইজ জব')],['▶️','অ্যাডস আর্ন',tasks('link')],
 ['📢','বিজ্ঞাপন',go('ads')],['📣','স্পন্সর অ্যাড',go('ads')],['🧰','আমার কাজ',go('me')],['👥','রেফার',go('team')],['📅','দৈনিক মিশন',()=>api('checkin')],['🎯','টার্গেট বোনাস',()=>api('x_target')],
-['🎁','গিফট কোড',()=>{$('gbox').hidden=false;$('gcode').focus()}],['🎡','স্পিন',()=>api('x_spin')],['🏆','লিডারবোর্ড',()=>{go('me')();$('top').scrollIntoView()}],['👑','লিডার কার্ড',go('me')],['🛍️','শপ',req('শপ')],['📦','পণ্য বিক্রি',req('পণ্য বিক্রি')],
-['🛒','রিসেলিং',req('রিসেলিং')],['🖥️','ডিজিটাল সার্ভিস',req('ডিজিটাল সার্ভিস')],['➕','জব পোস্ট',go('ads')],['🎬','ভিডিও তৈরি',req('ভিডিও তৈরি')],['💬','চ্যাট',help],['🎮','টুর্নামেন্ট',req('ফ্রি টুর্নামেন্ট')],['🎧','সাপোর্ট',go('sup')]];
+['💝','টার্গেট গিফট',()=>open_('gift','টার্গেট গিফট')],['🎁','গিফট কোড',()=>{$('gbox').hidden=false;$('gcode').focus()}],['🎡','স্পিন',()=>api('x_spin')],['🏆','লিডারবোর্ড',()=>{go('me')();$('top').scrollIntoView()}],['👑','লিডার কার্ড',go('me')],['🛍️','শপ',()=>open_('shop','শপ')],['📦','পণ্য বিক্রি',()=>open_('product','পণ্য বিক্রি')],
+['🛒','রিসেলিং',()=>open_('resell','রিসেলিং')],['🖥️','ডিজিটাল সার্ভিস',()=>open_('digital','ডিজিটাল সার্ভিস')],['➕','জব পোস্ট',go('ads')],['🎬','ভিডিও তৈরি',()=>open_('video','ভিডিও তৈরি')],['💬','চ্যাট',help],['🎮','টুর্নামেন্ট',()=>open_('tournament','টুর্নামেন্ট')],['📌','পোস্ট ওয়ার্ক',go('ads')],['🎧','সাপোর্ট',go('spt')]];
 GRID.forEach(([i,t,f])=>{const b=document.createElement('button');b.innerHTML='<i>'+i+'</i>'+t;b.onclick=f;$('grid').append(b)});
+const el=(tag,text,fn)=>{const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;return e};
+const NAMES={channel:'অফিসিয়াল চ্যানেল',devchannel:'ডেভেলপমেন্ট চ্যানেল',group:'অফিসিয়াল গ্রুপ',devgroup:'ডেভেলপার গ্রুপ',admin1:'অ্যাডমিন ১',admin2:'অ্যাডমিন ২',wa1:'WhatsApp ১',wa2:'WhatsApp ২',youtube:'YouTube চ্যানেল'};
+function open_(k,title){go('shop')();$('lt').textContent=title;const box=$('lb');box.replaceChildren();
+const form=(hint,action,extra)=>{const i=el('textarea','');i.placeholder=hint;box.append(i,el('button','পাঠান',()=>api(action,{text:i.value,...extra})))};
+if(k==='dep'){box.append(el('p','পেমেন্ট করে পরিমাণ, মাধ্যম ও Transaction ID লিখুন। যাচাইয়ের পর ব্যালেন্সে যোগ হবে।'));return form('পরিমাণ, মাধ্যম, TxID','x_dep')}
+const list=(D?.ext?.items||[]).filter(x=>x.type===k);
+if(!list.length)box.append(el('p','এখন কোনো আইটেম নেই'));
+list.forEach(x=>{box.append(el('h3',x.title+' · '+m3(x.price)));if(k==='typing'||k==='quiz')form('আপনার উত্তর','x_answer',{id:x.id});else box.append(el('button','অর্ডার / যোগ দিন',()=>ask(x.title+' — নিশ্চিত?','x_order',{text:k+': '+x.title})))});
+if(['product','video','digital','resell'].includes(k))form('বিস্তারিত লিখুন','x_order')}
+const row=(a,b)=>{const r=el('div','');r.className='row2';r.append(el('span',a),el('b',b));return r};
+function extras_(d){const x=d.ext;if(!x)return;$('rl').textContent=d.link;
+const t=x.stats,fill=(id,l)=>$(id).replaceChildren(...l.map(p=>row(...p)));
+fill('gens',x.gens.map((g,i)=>[`Generation ${i+1} · ${m3(g.rate)}`,`মোট ${g.n} · একটিভ ${g.active}`]));
+fill('tsum',[['মোট রেফার',d.refs+' জন'],['রেফার বোনাস',m3(t.bonus)]]);
+fill('refs',t.direct.length?t.direct.map(u=>[u.name,u.ok?'✅':'⏳']):[['এখনো কাউকে রেফার করেননি','']]);
+fill('bals',[['জব ব্যালেন্স',m3(d.earn)],['রেফার ব্যালেন্স',m3(d.refbal)],['হোল্ড ব্যালেন্স',m3(t.hold)],['ডিপোজিট ব্যালেন্স',m3(d.dep)]]);
+fill('info',[['নাম',NAME||'—'],['ইউজারনেম',me?.username?'@'+me.username:'—'],['Telegram ID',String(me?.id||'—')],['মোট রেফার',d.refs+' জন'],['Referred By',t.by||'নেই'],['জয়েন তারিখ',t.joined]]);
+fill('wcards',[['Available',m3(d.earn+d.refbal)],['Deposit',m3(d.dep)],['Total Income',m3(t.income)],['Total Withdraw',m3(t.withdrawn)],['Total Deposit',m3(t.deposited)]]);
+fill('refcard',[['Per Refer Bonus',m3(x.gens[0].rate)],['TG ID',String(me?.id||'—')],['লিংক',d.link]]);
+$('note').hidden=!x.notice;$('note').textContent='📢 '+x.notice;$('inc').textContent=`গতকাল ${m3(x.income[0])} · ৭ দিন ${m3(x.income[1])} · ৩০ দিন ${m3(x.income[2])}`;
+$('links').replaceChildren(...Object.entries(x.links).map(([k,u])=>el('button',NAMES[k],()=>u.startsWith('https://t.me/')?tg.openTelegramLink(u):tg.openLink(u))))}
+function setUi(m,c){const r=document.documentElement;if(m){r.dataset.ui=m;try{localStorage.setItem('ui',m)}catch(e){}}if(c){r.style.setProperty('--acc',c);try{localStorage.setItem('acc',c)}catch(e){}}}
+let u1,c1;try{u1=localStorage.getItem('ui');c1=localStorage.getItem('acc')}catch(e){}setUi(u1||'light',c1);
+['#5b2bb5','#047a55','#0b66c3','#be123c','#b45309'].forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.onclick=()=>setUi(null,c);$('sws').append(b)});
 let busy=false,jobs=[],kind='',D,AT='ov',AD={};
 function filt(k){kind=k;document.querySelectorAll('.chips button').forEach((b,i)=>{if(i<3)b.className=['','tg','link'][i]===k?'':'alt'});D&&draw(D)}
 function copy(){navigator.clipboard.writeText(D.link).then(()=>toast('Link copied'),()=>toast(D.link))}
@@ -214,7 +253,7 @@ $('gate').innerHTML='<h2>Join our channels to unlock</h2>'+d.channels.map((c,i)=
 d.channels.forEach((c,i)=>$('ch'+i).onclick=()=>tg.openTelegramLink(c.link))}
 function unlock(){$('gate').hidden=true;document.querySelectorAll('section,nav,#bal').forEach(e=>e.style.display='')}
 // ---------- member screens ----------
-function draw(d){D=d;$('ci').hidden=!(d.checkin>0);if(d.checkin>0){$('cit').textContent='Come back every day for a bonus';$('cib').disabled=d.checked;$('cib').textContent=d.checked?'✓ Checked in today':'Claim +'+m3(d.checkin)}
+function draw(d){D=d;extras_(d);$('ci').hidden=!(d.checkin>0);if(d.checkin>0){$('cit').textContent='Come back every day for a bonus';$('cib').disabled=d.checked;$('cib').textContent=d.checked?'✓ Checked in today':'Claim +'+m3(d.checkin)}
 if(NAME)$('hi').innerHTML=nm(NAME,fxOf(d.badge,d.prof&&d.prof.fx))+bdg(d.badge)+(d.badge==2?ttl(d.prof&&d.prof.title):'');
 {const own=(l,t)=>d.badge>=l?'<button disabled>Owned</button>':`<button onclick="ask('Buy this badge from your task earnings?','buybadge',{tier:'${t}'})">${m3(l==2&&d.badge?d.pp-d.pv:l==1?d.pv:d.pp)}</button>`;
 $('bdg').innerHTML=`<div class="tier"><div><b>✔ Verified</b><br><small>Blue ✔ badge next to your name</small></div>${own(1,'v')}</div><div class="tier"><div><b>👑 Premium</b><br><small>Gold crown + full animated profile: 20 name animations, 8 avatar frames, your own picture/GIF, custom title, tagline &amp; app colour${d.badge==1?' · upgrade price':''}</small></div>${own(2,'p')}</div><small>Task earnings: ${m3(d.earn)}</small>`}
