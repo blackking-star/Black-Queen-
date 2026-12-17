@@ -156,7 +156,7 @@ async def act(bot, u, d):
     admin = "jb" in perms_of(s, uid) and (uid == B.OWNER_ID or uid not in s["disabled_admins"])
     if a.startswith("x_"):
         import ext
-        return await ext.act(uid, a, d)
+        return await ext.act(bot, u, a, d)
     if a == "refwithdraw":
         wallet = str(d.get("wallet", "")).strip()
         if not (wallet.isdigit() and 6 <= len(wallet) <= 15):
@@ -590,7 +590,8 @@ async def api(request):
         def view(j):
             return {"id": str(j["_id"]), "type": j["type"], "title": j["title"], "url": j["url"], "reward": j["reward"] / B.U, "left": j["left"], "status": j["status"], "new": is_new(j)}
         jobs = [view(j) async for j in db.jobs.find({"status": "active", "left": {"$gt": 0}, **({} if uid == B.OWNER_ID else {"owner": {"$ne": uid}}), "_id": {"$nin": done}}).sort("at", -1)]
-        return out(msg, top=top, support=s.get("support", ""), pic=pic, history=await history(uid), refs=u.get("refs", 0),
+        import ext
+        return out(msg, ext=await ext.data(uid, s), top=top, support=s.get("support", ""), pic=pic, history=await history(uid), refs=u.get("refs", 0),
                    refbal=(await B.balance_of(uid))[0] / B.U, link=f"https://t.me/{bot.username}?start=r{uid}", jobs=jobs, earn=u.get("earn", 0) / B.U, dep=u.get("dep", 0) / B.U, wallet=u.get("wallet") or "",
                    payid=s["payid"], fee=s["fee"], minwd=s["minwd"] / B.U, admin=B.is_admin(uid),
                    badge=u.get("badge", 0), rv=B.REF_VERIFIED, rp=B.REF_PREMIUM,
