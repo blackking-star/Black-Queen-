@@ -34,7 +34,7 @@ def today():
     return (B.now() + dt.timedelta(hours=6)).strftime("%Y-%m-%d")
 
 
-PERMS = ["rq", "wd", "jb", "ch", "us", "st"]  # review proofs · pay withdrawals · jobs · channels · members · referral settings
+PERMS = ["rq", "wd", "jb", "ch", "us", "st", "dp"]  # dp = approve deposits; review proofs · pay withdrawals · jobs · channels · members · referral settings
 DEFAULT_BRAND = "#e0a526"
 # Seven colours for seven days (Mon..Sun), each with a different feeling. The owner can rename/recolour them in the app.
 DEFAULT_WEEK = [
@@ -66,7 +66,7 @@ def perms_of(s, uid):
     if uid not in B.ADMIN_IDS:
         return set()
     p = s.get("perms", {}).get(str(uid))
-    return set(PERMS) if p is None else {x for x in p if x in PERMS}
+    return set(PERMS) - {"dp"} if p is None else {x for x in p if x in PERMS}
 
 
 def is_new(j):
@@ -240,6 +240,10 @@ async def act(bot, u, d):
         B.spawn(announce_job(bot, uid, title, reward))
         return "✅ Job is live"
     if a == "cancel":
+        import ext
+        msg = await ext.stop(u, d.get("job"), admin)
+        if msg:
+            return msg
         q = {"_id": ObjectId(d["job"]), "status": {"$in": ["active", "review", "paused"]}}
         if not admin:
             q["owner"] = uid
@@ -591,7 +595,7 @@ async def api(request):
             return {"id": str(j["_id"]), "type": j["type"], "title": j["title"], "url": j["url"], "reward": j["reward"] / B.U, "left": j["left"], "status": j["status"], "new": is_new(j)}
         jobs = [view(j) async for j in db.jobs.find({"status": "active", "left": {"$gt": 0}, **({} if uid == B.OWNER_ID else {"owner": {"$ne": uid}}), "_id": {"$nin": done}}).sort("at", -1)]
         import ext
-        return out(msg, ext=await ext.data(uid, s), top=top, support=s.get("support", ""), pic=pic, history=await history(uid), refs=u.get("refs", 0),
+        return out(msg, ext=await ext.data(uid, s, d), top=top, support=s.get("support", ""), pic=pic, history=await history(uid), refs=u.get("refs", 0),
                    refbal=(await B.balance_of(uid))[0] / B.U, link=f"https://t.me/{bot.username}?start=r{uid}", jobs=jobs, earn=u.get("earn", 0) / B.U, dep=u.get("dep", 0) / B.U, wallet=u.get("wallet") or "",
                    payid=s["payid"], fee=s["fee"], minwd=s["minwd"] / B.U, admin=B.is_admin(uid),
                    badge=u.get("badge", 0), rv=B.REF_VERIFIED, rp=B.REF_PREMIUM,
