@@ -168,6 +168,8 @@ async def admin(bot, uid, a, d):
                 if val and not (len(val) == 7 and val[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in val[1:])):
                     return "রং ঠিক নয়"
                 ui = {**ui, "c": {**ui.get("c", {}), key: val}}
+            elif kind == "tint" and key and "." not in key and not key.startswith("$") and len(val) == 7 and val[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in val[1:]):
+                ui = {**ui, "t": {**ui.get("t", {}), key: val}}
             elif kind == "icon" and key and "." not in key and not key.startswith("$") and len(val) <= 8:
                 ui = {**ui, "i": {**ui.get("i", {}), key: val}}
             else:
