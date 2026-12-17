@@ -4,7 +4,7 @@ from telegram.ext import CommandHandler
 import jobs as J
 
 
-TYPES = ("typing", "quiz", "shop", "product", "resell", "digital", "video", "tournament", "gift")
+TYPES = ("typing", "quiz", "shop", "product", "resell", "digital", "video", "tournament", "gift", "service", "premium")
 LINKS = ("channel", "devchannel", "group", "devgroup", "admin1", "admin2", "wa1", "wa2", "youtube")
 
 
@@ -23,7 +23,220 @@ async def upline(ref, s):
             await earned(ref["_id"], s[key])
 
 
-async def data(uid, s):
+GUIDE = """১. সার্ভিস যোগ: আইটেমে type=service, দাম ও নাম দিয়ে "যোগ করুন"।
+২. ডিপোজিট: "ডিপোজিট" তালিকায় TxID আপনার পেমেন্ট অ্যাপে মিলিয়ে পরিমাণ লিখে অনুমোদন দিন (শুধু owner)।
+৩. অর্ডার: Pending → Processing → Done। Reject করলে সার্ভিসের টাকা ফেরত যায়।
+৪. টাস্ক/জব, প্রুফ রিভিউ, উইথড্র, চ্যানেল, ইউজার ব্যান, ব্রডকাস্ট, অ্যাডমিন: ⚙ Admin ট্যাবে।
+৫. সেটিংস: নাম বেছে মান লিখে সেভ (শুধু owner)। spin, gen2, gen3 USDT-তে; লিংক https:// দিয়ে; target এভাবে: 10 0.1
+৬. গিফট কোড: CODE পরিমাণ কতজন। যেমন EID50 0.05 100
+৭. কুইজ/টাইপিং: নামের ঘরে প্রশ্ন | উত্তর।
+৮. পেমেন্ট মেথড (শুধু owner): নাম (যেমন Binance, bKash Merchant) ও নম্বর/ID লিখে সেভ। মুছতে নাম লিখে বিবরণ খালি রাখুন।
+৯. ডিপোজিট অনুমোদনে সবসময় USDT পরিমাণ লিখুন (টাকায় পেলে রেট হিসাব করে)। আগে নিজের অ্যাপে TxID মিলিয়ে নিন, একই TxID দুবার নয়।
+১০. ইউজারের জব: "অপেক্ষমাণ জব" থেকে লিংক দেখে Approve বা Reject। Reject বা বন্ধ করলে বাকি টাকা ফেরত যায়। jobfee = আপনার কমিশন (%)।
+১২. টাকার রেট (শুধু owner): সেটিংসে rate বেছে ১ USDT = কত টাকা লিখুন।
+১৩. রং ও আইকন (শুধু owner): "রং ও আইকন" অংশে নাম বেছে রং বা ইমোজি দিন। খালি আইকন সেভ করলে আগেরটা ফেরে।
+১১. পাওয়ার দেওয়া: ⚙ Admin → Admins ট্যাবে টিক দিন। rq=অর্ডার/প্রুফ, jb=জব/আইটেম, st=নোটিশ/লিংক, dp=ডিপোজিট।"""
+_cache, _ready = {}, []
+
+
+async def indexes():
+    if _ready:
+        return
+    db = J.B.db
+    for coll, key in ((db.users, "ref_by"), (db.orders, [("status", 1), ("at", -1)]), (db.orders, [("uid", 1), ("at", -1)]),
+                      (db.income, [("uid", 1), ("at", -1)]), (db.deposits, "uid"), (db.subs, "uid")):
+        await coll.create_index(key)
+    _ready.append(1)
+
+
+def order(x):
+    return {"id": str(x["_id"]), "uid": x["uid"], "kind": x["kind"], "text": x["text"], "price": x.get("price", 0) / J.B.U,
+            "status": x.get("status") or "pending"}
+
+
+async def stop(u, jid, admin):
+    """Cancel a member-paid job and refund the unused slots. Returns "" for other jobs."""
+    db, uid = J.B.db, u["_id"]
+    j = await db.jobs.find_one({"_id": J.ObjectId(str(jid)), "each": {"$exists": True}})
+    if not j:
+        return ""
+    if j["owner"] != uid and not admin:
+        return "Not allowed"
+    j = await db.jobs.find_one_and_update({"_id": j["_id"], "status": {"$in": ["pending", "active", "paused"]}},
+                                          {"$set": {"status": "cancelled"}})
+    if not j:
+        return "আগেই বন্ধ হয়েছে"
+    back = j["price"] * max(j["left"], 0)
+    await db.users.update_one({"_id": j["owner"]}, {"$inc": {"dep": back}})
+    return f"বন্ধ হয়েছে, ফেরত ${back / J.B.U:g}"
+
+
+async def post(bot, uid, d):
+    B = J.B
+    s = await B.S()
+    kind, title, url, chat = d.get("type"), str(d.get("title", "")).strip()[:80], str(d.get("url", "")).strip()[:300], None
+    try:
+        reward, slots = J.money(d.get("reward")), int(d.get("slots") or 0)
+        if not title or kind not in ("tg", "link") or reward < J.MIN_REWARD or not 0 < slots <= 100_000:
+            return f"নাম, পুরস্কার (কমপক্ষে {B.usd(J.MIN_REWARD)}) ও সংখ্যা ঠিক করুন"
+        if kind == "tg":
+            c = await bot.get_chat("@" + url.rstrip("/").split("/")[-1].lstrip("@"))
+            if (await bot.get_chat_member(c.id, bot.id)).status != "administrator":
+                return "আগে বটকে চ্যানেলের অ্যাডমিন করুন"
+            chat, url = c.id, f"https://t.me/{c.username}"
+        elif not url.startswith("https://"):
+            return "লিংক https:// দিয়ে শুরু হতে হবে"
+    except Exception:
+        return "তথ্য ঠিক নেই"
+    each = round(reward * (100 + s.get("jobfee", 10)) / 100)
+    cost = each * slots
+    r = await B.db.users.update_one({"_id": uid, "dep": {"$gte": cost}}, {"$inc": {"dep": -cost}})
+    if not r.modified_count:
+        return f"ডিপোজিট ব্যালেন্স কম। লাগবে ${cost / B.U:g}"
+    await B.db.jobs.insert_one({"_id": J.ObjectId(), "owner": uid, "free": False, "type": kind, "title": title, "url": url,
+                                "chat": chat, "reward": reward, "price": each, "each": each, "left": slots,
+                                "status": "pending", "at": B.now()})
+    await J.ping_admins(bot, f"💼 New member job from {uid}", "jb")
+    return "জমা হয়েছে, অনুমোদনের পর চালু হবে"
+
+
+def jobrow(j):
+    return {"id": str(j["_id"]), "title": j["title"], "url": j["url"], "status": j["status"], "left": j["left"],
+            "reward": j["reward"] / J.B.U}
+
+
+async def data(uid, s, d):
+    await indexes()
+    hit = _cache.get(uid)
+    if not hit or J.time.time() - hit[0] > 60:
+        if len(_cache) > 3000:
+            _cache.clear()
+        hit = _cache[uid] = (J.time.time(), await stats_of(uid, s))
+    db = J.B.db
+    out = {**hit[1], "orders": [order(x) async for x in db.orders.find({"uid": uid}).sort("at", -1).limit(10)]}
+    out["pay"] = s.get("pay", [])
+    out["ui"] = s.get("ui", {})
+    out["rate"] = s.get("rate", 0)
+    out["jobfee"] = s.get("jobfee", 10)
+    out["myjobs"] = [jobrow(x) async for x in db.jobs.find({"owner": uid, "each": {"$exists": True}}).sort("at", -1).limit(10)]
+    if J.B.is_admin(uid) and (uid == J.B.OWNER_ID or uid not in s["disabled_admins"]):
+        st = d.get("status") if d.get("status") in ("pending", "processing", "done", "rejected") else "pending"
+        q = {"status": {"$in": ["pending", None]} if st == "pending" else st}
+        page = max(0, min(int(d.get("page") or 0), 500))
+        perms = J.perms_of(s, uid)
+        rows = [order(x) async for x in db.orders.find(q).sort("at", -1).skip(page * 20).limit(20)] if {"rq", "dp"} & perms else []
+        pend = [jobrow(x) async for x in db.jobs.find({"status": "pending", "each": {"$exists": True}}).limit(20)] if "jb" in perms else []
+        out["adm"] = {"perms": sorted(perms), "own": uid == J.B.OWNER_ID, "jobs": pend, "orders": rows, "status": st, "page": page, "guide": GUIDE, "users": await db.users.estimated_document_count(),
+                      "waiting": await db.orders.count_documents({"status": {"$in": ["pending", None]}})}
+    return out
+
+
+async def admin(bot, uid, a, d):
+    B = J.B
+    db, s = B.db, await B.S(True)
+    own, perms = uid == B.OWNER_ID, J.perms_of(s, uid)
+    if not B.is_admin(uid) or (not own and uid in s["disabled_admins"]):
+        return "Not allowed"
+    if a == "view":
+        return ""
+    try:
+        if a == "order" and (own or "rq" in perms):
+            new = d.get("st")
+            if new not in ("processing", "done", "rejected"):
+                return "ভুল অবস্থা"
+            x = await db.orders.find_one_and_update(
+                {"_id": J.ObjectId(d["id"]), "kind": {"$ne": "x_dep"}, "status": {"$in": ["pending", "processing", None]}},
+                {"$set": {"status": new, "by": uid}})
+            if not x:
+                return "অর্ডারটি আগেই শেষ হয়েছে"
+            if new == "rejected" and x.get("price"):
+                await db.users.update_one({"_id": x["uid"]}, {"$inc": {"dep": x["price"]}})
+            await B.safe_send(bot, x["uid"], f"📦 Order: {new}")
+        elif a == "job" and "jb" in perms:
+            if d.get("st") != "ok":
+                return await stop({"_id": uid}, d["id"], True)
+            x = await db.jobs.find_one_and_update({"_id": J.ObjectId(d["id"]), "status": "pending"}, {"$set": {"status": "active"}})
+            if not x:
+                return "আগেই দেখা হয়েছে"
+            B.spawn(J.announce_job(bot, x["owner"], x["title"], x["reward"]))
+        elif a == "ui" and own:
+            kind, key, val = d.get("kind"), str(d.get("key", ""))[:40], str(d.get("value", "")).strip()
+            ui = s.get("ui", {})
+            if kind == "reset":
+                ui = {}
+            elif kind == "color" and key in ("acc", "bg", "card", "text", "tile", "nav"):
+                if val and not (len(val) == 7 and val[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in val[1:])):
+                    return "রং ঠিক নয়"
+                ui = {**ui, "c": {**ui.get("c", {}), key: val}}
+            elif kind == "icon" and key and "." not in key and not key.startswith("$") and len(val) <= 8:
+                ui = {**ui, "i": {**ui.get("i", {}), key: val}}
+            else:
+                return "ইনপুট ঠিক নেই"
+            await B.set_s(ui=ui)
+        elif a == "pay" and own:
+            name, detail = str(d.get("name", "")).strip()[:40], str(d.get("detail", "")).strip()[:200]
+            if not name:
+                return "নাম লিখুন"
+            rest = [p for p in s.get("pay", []) if p["name"] != name]
+            await B.set_s(pay=rest + ([{"name": name, "detail": detail}] if detail else []))
+        elif a in ("dep", "depno") and "dp" in perms:
+            amt = units(d.get("amount")) if a == "dep" else 0
+            if a == "dep" and not amt:
+                return "পরিমাণ লিখুন"
+            x = await db.orders.find_one_and_update(
+                {"_id": J.ObjectId(d["id"]), "kind": "x_dep", **({} if own else {"uid": {"$ne": uid}}), "status": {"$in": ["pending", None]}},
+                {"$set": {"status": "done" if amt else "rejected", "by": uid}})
+            if not x:
+                return "আগেই দেখা হয়েছে"
+            if amt:
+                await dep([x["uid"], amt / B.U])
+            await B.safe_send(bot, x["uid"], "✅ Deposit added" if amt else "❌ Deposit rejected")
+        elif a == "item" and (own or "jb" in perms):
+            await additem([d.get("type"), d.get("price"), str(d.get("title", ""))[:200]])
+        elif a == "delitem" and (own or "jb" in perms):
+            await db.items.delete_one({"_id": str(d.get("id"))})
+        elif a == "set" and (own or ("st" in perms and d.get("key") in ("notice", "support", *LINKS))):
+            key, parts = d.get("key"), str(d.get("value", "")).split()
+            if key == "notice":
+                await setnotice(parts)
+            elif key == "gift":
+                await addgift(parts)
+            elif key == "spin":
+                await setspin(parts)
+            elif key == "target":
+                await settarget(parts)
+            elif key in ("gen2", "gen3"):
+                await B.set_s(**{key: units(parts[0])})
+            elif key in LINKS:
+                await setlink([key, parts[0]])
+            elif key == "support":
+                await B.set_s(support=parts[0].lstrip("@"))
+            elif key == "payid":
+                await B.set_s(payid=str(int(parts[0])))
+            elif key == "rate":
+                rate = float(parts[0])
+                if not 0 <= rate <= 1000:
+                    return "রেট ঠিক নয়"
+                await B.set_s(rate=rate)
+            elif key == "jobfee":
+                await B.set_s(jobfee=J.percent(parts[0]))
+            elif key == "fee":
+                await B.set_s(fee=J.percent(parts[0]))
+            elif key == "minwd":
+                await B.set_s(minwd=J.money(parts[0]))
+            elif key == "checkin":
+                await B.set_s(checkin=J.bonus_amount(parts[0]))
+            else:
+                return "অজানা সেটিং"
+        else:
+            return "অনুমতি নেই"
+    except (ValueError, IndexError, KeyError, TypeError):
+        return "ইনপুট ঠিক নেই"
+    _cache.clear()
+    return "✅ হয়েছে"
+
+
+async def stats_of(uid, s):
     db, U, start = J.B.db, J.B.U, J.day_start()
     day = __import__("datetime").timedelta(days=1)
     items = [{"id": x["_id"], "type": x["type"], "title": x["title"], "price": x["price"] / U}
@@ -61,6 +274,21 @@ async def data(uid, s):
 
 async def act(bot, u, a, d):
     B, uid = J.B, u["_id"]
+    _cache.pop(uid, None)
+    if a.startswith("x_a_"):
+        return await admin(bot, uid, a[4:], d)
+    if a == "x_buy":
+        it = await B.db.items.find_one({"_id": str(d.get("id")), "type": {"$in": ["service", "premium"]}})
+        text = str(d.get("text", "")).strip()[:300]
+        if not it or len(text) < 3:
+            return "লিংক বা ইউজারনেম লিখুন"
+        r = await B.db.users.update_one({"_id": uid, "dep": {"$gte": it["price"]}}, {"$inc": {"dep": -it["price"]}})
+        if not r.modified_count:
+            return "ডিপোজিট ব্যালেন্স যথেষ্ট নয়"
+        await B.db.orders.insert_one({"uid": uid, "kind": "service", "text": f"{it['title']} — {text}", "price": it["price"],
+                                      "status": "pending", "at": B.now()})
+        await J.ping_admins(bot, f"🛒 New service order from {uid}")
+        return "অর্ডার হয়েছে"
     db, U = B.db, B.U
     s = await B.S()
     if a == "x_team":
@@ -84,7 +312,7 @@ async def act(bot, u, a, d):
             return "বিস্তারিত লিখুন"
         if await db.orders.count_documents({"uid": uid, "at": {"$gte": J.day_start()}}) >= 10:
             return "আজকের অনুরোধের সীমা শেষ"
-        await db.orders.insert_one({"uid": uid, "kind": a, "text": text, "at": B.now()})
+        await db.orders.insert_one({"uid": uid, "kind": a, "text": text, "status": "pending", "at": B.now()})
         await J.ping_admins(bot, f"{'💰 Deposit' if a == 'x_dep' else '🛒 Order'} from {uid}\n{__import__('html').escape(text)}")
         return "অনুরোধ অ্যাডমিনের কাছে গেছে"
     if a == "x_gift":
