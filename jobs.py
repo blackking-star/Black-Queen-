@@ -265,7 +265,9 @@ async def act(bot, u, d):
         await db.withdrawals.insert_one({"_id": wid, "uid": uid, "amount": amt, "wallet": wallet, "kind": "task", "status": "pending", "created": B.now()})
         await B.notify_admins(bot, f"💸 Task withdrawal\nUser: {uid}\nAmount: {B.usd(amt)}\nPay ID: {wallet}\n\nPay it with Binance Pay, then mark it Paid in Task → Admin → Review.", reply_markup=B.task_kb())
         return "✅ Withdrawal requested"
-    if a == "buybadge":  # paid from task earnings: 1 = Verified ✔, 2 = Premium 👑
+    if a == "buybadge":  # paid from task earnings: only Verified is sold
+        if d.get("tier") != "v":
+            return "This badge is not available right now"
         pv, pp = s.get("badge_v", 500_000), s.get("badge_p", 2_000_000)
         lvl, cur = {"v": 1, "p": 2}.get(d.get("tier")), u.get("badge", 0)
         if not lvl:
