@@ -242,6 +242,7 @@ async def credit_referrer(bot, user):
         await db.settings.update_one({"_id": "main"}, {"$inc": {"credited": -reward}})
         return
     await db.users.update_one({"_id": rid}, {"$inc": {"refs": 1}})
+    await __import__("ext").upline(ref, s)
     await safe_send(bot, rid, f"🎉 New verified referral: {user['name']}\n➕ {usd(reward)} added!")
     await milestone(bot, rid)
 
