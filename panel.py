@@ -162,8 +162,8 @@ async def v_st(bot, u, d):
         "tiers": ",".join(map(str, g("tiers", [3, 6, 10]))), "active": g("active", True), "minwd": g("minwd") / B.U,
         "fee": g("fee"), "payid": g("payid", ""), "support": g("support", ""), "checkin": g("checkin") / B.U,
         "notify": g("notify", True), "badge_v": g("badge_v", 500_000) / B.U, "badge_p": g("badge_p", 2_000_000) / B.U,
-        "badge_sales": g("badge_sales") / B.U, "brand": g("brand", "#e0a526"),
-        "brand_mode": g("brand_mode", "daily"),
+        "badge_sales": g("badge_sales") / B.U, "brand": g("brand", jobs.DEFAULT_BRAND),
+        "brand_mode": g("brand_mode", "fixed"), "skin": g("skin", "plus") if g("skin", "plus") in jobs.SKINS else "plus",
         "week": g("week") if isinstance(g("week"), list) and len(g("week")) == 7 else jobs.DEFAULT_WEEK}}
 
 
@@ -381,6 +381,9 @@ def parse_setting(key, val):
     if key == "brand":
         assert re.fullmatch(r"#[0-9a-fA-F]{6}", val)
         return val.lower()
+    if key == "skin":
+        assert val in jobs.SKINS
+        return val
     if key == "brand_mode":
         assert val in ("daily", "fixed")
         return val
@@ -415,22 +418,43 @@ async def w_st(bot, u, d, op, owner):
     return "✅ Saved"
 
 
+async def find_member(ref):
+    """Find a member who has opened the bot: by @username, t.me link or numeric Telegram ID."""
+    ref = str(ref or "").strip()
+    if "t.me/" in ref:
+        ref = ref.rstrip("/").split("/")[-1]
+    ref = ref.lstrip("@").strip()
+    if not ref:
+        return None
+    if ref.isdigit():
+        return await B.db.users.find_one({"_id": int(ref)})
+    if not re.fullmatch(r"[A-Za-z0-9_]{3,32}", ref):
+        return None
+    return await B.db.users.find_one({"username": {"$regex": f"^{re.escape(ref)}$", "$options": "i"}})
+
+
 async def w_ad(bot, u, d, op, owner):
     db = B.db
-    try:
-        aid = int(str(d.get("id", "")).strip())
-    except ValueError:
-        return "Enter a numeric Telegram ID"
+    raw = str(d.get("id", "")).strip()
     if op == "add":
+        if not raw:
+            return "Enter a @username or Telegram ID"
+        m = await find_member(raw)
+        if not m:
+            return "Member not found. They must open the bot and send /start once, then try again."
+        aid = m["_id"]
         if aid in B.ADMIN_IDS:
             return "Already an admin"
-        if not await db.users.find_one({"_id": aid}):
-            return "That person must open the bot once first"
         await db.settings.update_one({"_id": "main"}, {"$addToSet": {"admins": aid}, "$set": {f"perms.{aid}": ["rq", "jb", "us"]}}, upsert=True)
         B.ADMIN_IDS.add(aid)
         B._s_cache["t"] = 0
         await B.safe_send(bot, aid, "🛡 You are now an admin.\nTap Task and open the Admin tab.", reply_markup=B.task_kb())
-        return "✅ Admin added with Review, Jobs and Members access. Change it below."
+        who = m.get("name") or "User"
+        return f"✅ {who}{' (@' + m['username'] + ')' if m.get('username') else ''} is now an admin (Review, Jobs, Members). Change access below."
+    try:
+        aid = int(raw)
+    except ValueError:
+        return "Invalid admin"
     if aid == B.OWNER_ID or aid not in B.ADMIN_IDS:
         return "Not in the admin list (or it is the owner)"
     if op == "perm":
