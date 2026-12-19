@@ -1,5 +1,6 @@
 """Home grid features: team (3 generations), gift code, daily spin, target bonus."""
 import random
+import re
 from telegram.ext import CommandHandler
 import jobs as J
 
@@ -7,6 +8,11 @@ import jobs as J
 TYPES = ("typing", "quiz", "shop", "product", "resell", "digital", "video", "tournament", "gift", "service", "premium", "pass")
 SCREENS = ("home", "earn", "team", "wal", "me", "ads", "spt", "shop")
 LINKS = ("channel", "devchannel", "group", "devgroup", "admin1", "admin2", "wa1", "wa2", "youtube")
+THEMES = ("obsidian", "aurora", "crimson", "emerald", "sapphire", "royal", "clean", "glass", "ios", "android")
+FONTS = ("jakarta", "inter", "hind", "sf", "serif", "mono")
+COLOR_KEYS = ("acc", "sec", "bg", "card", "btn", "btxt", "text", "tile", "nav")
+HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+IMG_DATA_RE = re.compile(r"^data:image/(jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+$")
 
 
 async def earned(uid, amount):
@@ -35,11 +41,11 @@ GUIDE = """১. সার্ভিস যোগ: আইটেমে type=service
 ৯. ডিপোজিট অনুমোদনে সবসময় USDT পরিমাণ লিখুন (টাকায় পেলে রেট হিসাব করে)। আগে নিজের অ্যাপে TxID মিলিয়ে নিন, একই TxID দুবার নয়।
 ১০. ইউজারের জব: "অপেক্ষমাণ জব" থেকে লিংক দেখে Approve বা Reject। Reject বা বন্ধ করলে বাকি টাকা ফেরত যায়। jobfee = আপনার কমিশন (%)।
 ১২. টাকার রেট (শুধু owner): সেটিংসে rate বেছে ১ USDT = কত টাকা লিখুন।
-১৩. রং ও আইকন (শুধু owner): "রং ও আইকন" অংশে নাম বেছে রং বা ইমোজি দিন। খালি আইকন সেভ করলে আগেরটা ফেরে।
+১৩. ডিজাইন ও থিম (শুধু owner): "ডিজাইন স্টুডিও" অংশে থিম, কালার, এনিমেশন, ফন্ট সাইজ এবং নামের পেছনের ব্যাকগ্রাউন্ড ইমেজ লাইভ পরিবর্তন করতে পারবেন।
 ১৪. ওয়ার্ক পাস: আইটেম টাইপ pass। নাম ঘরে লিখুন: পাসের নাম | দৈনিক পুরস্কার | কত দিন | অ্যাড লিংক। দাম = পাসের ফি। যেমন: Silver | 0.03 | 30 | https://...\n   সতর্কতা: দৈনিক পুরস্কারের মোট (পুরস্কার × দিন) আপনার আসল অ্যাড আয়ের চেয়ে বেশি হলে লোকসান হবে। আগে হিসাব করুন।
 ১৫. অ্যাড লাইব্রেরি (শুধু owner): কন্ট্রোল সেন্টারের "অ্যাড লিংক" অংশে নাম, https লিংক ও ছোট লেখা দিন। চালু থাকা অ্যাড Home-এ "স্পন্সরড" কার্ডে এবং ওয়ার্ক পাসের অ্যাড-দেখায় ঘুরে ঘুরে আসবে। বন্ধ/মুছতে বাটন চাপুন।
-১৬. বাটন নিয়ন্ত্রণ: "রং ও আইকন"-এ বাটন বেছে লুকান/দেখান বা নতুন নাম দিন। জব, টাস্ক, চ্যানেল ও অ্যাডমিন ⚙ Admin ট্যাবে।
-১৭. বাটনের কাজ বদল (owner): "রং ও আইকন"-এ বাটন বেছে "কাজ" থেকে ধরন (স্ক্রিন খোলা / তালিকা খোলা / লিংক / অনুরোধ) ও টার্গেট দিয়ে সেভ। খালি রেখে সেভ করলে আগের কাজ ফেরে।
+১৬. বাটন নিয়ন্ত্রণ: বাটন বেছে লুকান/দেখান বা নতুন নাম দিন। জব, টাস্ক, চ্যানেল ও অ্যাডমিন ⚙ Admin ট্যাবে।
+১৭. বাটনের কাজ বদল (owner): বাটন বেছে "কাজ" থেকে ধরন (স্ক্রিন খোলা / তালিকা খোলা / লিংক / অনুরোধ) ও টার্গেট দিয়ে সেভ। খালি রেখে সেভ করলে আগের কাজ ফেরে।
 ১১. পাওয়ার দেওয়া: ⚙ Admin → Admins ট্যাবে টিক দিন। rq=অর্ডার/প্রুফ, jb=জব/আইটেম, st=নোটিশ/লিংক, dp=ডিপোজিট।"""
 _cache, _ready = {}, []
 
@@ -55,10 +61,19 @@ async def indexes():
 
 
 PALETTES = {  # premium colours, owner only
-    "ferrari": {"acc": "#c40d1e"}, "rolls": {"acc": "#1b2a49"}, "titanium": {"acc": "#6b7280"},
-    "racing": {"acc": "#0a5c3c"}, "champagne": {"acc": "#b8923c"}, "porsche": {"acc": "#e0a800"},
-    "sapphire": {"acc": "#0f52ba"}, "purple": {"acc": "#6d28d9"}, "orange": {"acc": "#ea580c"},
-    "silver": {"acc": "#8e99a8"}, "gold": {"acc": "#c9a227"}, "amg": {"acc": "#00a19b"}}
+    "ferrari": {"acc": "#ef4444", "sec": "#f97316"},
+    "rolls": {"acc": "#3b82f6", "sec": "#6366f1"},
+    "titanium": {"acc": "#94a3b8", "sec": "#64748b"},
+    "racing": {"acc": "#10b981", "sec": "#059669"},
+    "champagne": {"acc": "#e0a526", "sec": "#f59e0b"},
+    "porsche": {"acc": "#f59e0b", "sec": "#eab308"},
+    "sapphire": {"acc": "#2563eb", "sec": "#06b6d4"},
+    "purple": {"acc": "#8b5cf6", "sec": "#ec4899"},
+    "orange": {"acc": "#f97316", "sec": "#ef4444"},
+    "silver": {"acc": "#cbd5e1", "sec": "#94a3b8"},
+    "gold": {"acc": "#d4af37", "sec": "#f59e0b"},
+    "amg": {"acc": "#00d2be", "sec": "#0ea5e9"},
+}
 
 
 def order(x):
@@ -115,6 +130,79 @@ async def post(bot, uid, d):
 def jobrow(j):
     return {"id": str(j["_id"]), "title": j["title"], "url": j["url"], "status": j["status"], "left": j["left"],
             "reward": j["reward"] / J.B.U}
+
+
+def _safe_hex(val):
+    val = str(val or "").strip()
+    if not val:
+        return ""
+    if not HEX_RE.fullmatch(val):
+        raise ValueError("bad color")
+    return val.lower()
+
+
+def _safe_hbg(val):
+    val = str(val or "").strip()
+    if not val:
+        return ""
+    if val.startswith("https://") and len(val) <= 500:
+        return val
+    if len(val) <= 260_000 and IMG_DATA_RE.fullmatch(val):
+        return val
+    raise ValueError("bad image")
+
+
+def _apply_ui_batch(ui, cfg):
+    if not isinstance(cfg, dict):
+        raise ValueError("bad cfg")
+    out = dict(ui)
+    if "mode" in cfg:
+        if cfg["mode"] not in ("light", "dark"):
+            raise ValueError("bad mode")
+        out["mode"] = cfg["mode"]
+    if "skin" in cfg:
+        if cfg["skin"] not in THEMES:
+            raise ValueError("bad theme")
+        out["skin"] = cfg["skin"]
+    if "anim" in cfg:
+        if cfg["anim"] not in ("ios", "snappy", "off"):
+            raise ValueError("bad anim")
+        out["anim"] = cfg["anim"]
+    for flag_key in ("fire", "glow", "livebg", "glass"):
+        if flag_key in cfg:
+            out[flag_key] = bool(cfg[flag_key])
+    if "fsize" in cfg:
+        fs = int(cfg["fsize"])
+        if not 12 <= fs <= 20:
+            raise ValueError("bad font size")
+        out["fsize"] = fs
+    if "fstyle" in cfg:
+        if cfg["fstyle"] not in FONTS:
+            raise ValueError("bad font style")
+        out["fstyle"] = cfg["fstyle"]
+    if "hov" in cfg:
+        hov = int(cfg["hov"])
+        if not 0 <= hov <= 90:
+            raise ValueError("bad overlay")
+        out["hov"] = hov
+    if "hbg" in cfg:
+        hbg = _safe_hbg(cfg["hbg"])
+        if hbg:
+            out["hbg"] = hbg
+        else:
+            out.pop("hbg", None)
+    if "c" in cfg and isinstance(cfg["c"], dict):
+        colors = dict(out.get("c", {}))
+        for k, v in cfg["c"].items():
+            if k not in COLOR_KEYS:
+                raise ValueError("bad color key")
+            hx = _safe_hex(v)
+            if hx:
+                colors[k] = hx
+            else:
+                colors.pop(k, None)
+        out["c"] = colors
+    return out
 
 
 async def data(uid, s, d):
@@ -178,19 +266,34 @@ async def admin(bot, uid, a, d):
             if not x:
                 return "আগেই দেখা হয়েছে"
             B.spawn(J.announce_job(bot, x["owner"], x["title"], x["reward"]))
-        elif a == "ui" and own:
+        elif a == "ui":
+            if not own:
+                return "শুধুমাত্র Owner ডিজাইন পরিবর্তন করতে পারবেন"
             kind, key, val = d.get("kind"), str(d.get("key", ""))[:40], str(d.get("value", "")).strip()
             ui = s.get("ui", {})
             if kind == "reset":
                 ui = {}
-            elif kind == "color" and key in ("acc", "bg", "card", "text", "tile", "nav"):
-                if val and not (len(val) == 7 and val[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in val[1:])):
-                    return "রং ঠিক নয়"
-                ui = {**ui, "c": {**ui.get("c", {}), key: val}}
+            elif kind == "batch":
+                ui = _apply_ui_batch(ui, d.get("cfg"))
+            elif kind == "color" and key in COLOR_KEYS:
+                hx = _safe_hex(val)
+                colors = dict(ui.get("c", {}))
+                if hx:
+                    colors[key] = hx
+                else:
+                    colors.pop(key, None)
+                ui = {**ui, "c": colors}
             elif kind == "preset" and key in PALETTES:
                 ui = {**ui, "c": {**ui.get("c", {}), **PALETTES[key]}}
-            elif kind == "skin" and key in ("emerald", "clean", "glass", "ios", "android", "royal"):
+            elif kind == "skin" and key in THEMES:
                 ui = {**ui, "skin": key}
+            elif kind == "hbg":
+                hbg = _safe_hbg(val)
+                ui = {k: v for k, v in ui.items() if k != "hbg"}
+                if hbg:
+                    ui["hbg"] = hbg
+            elif kind == "style":
+                ui = _apply_ui_batch(ui, {key: val})
             elif kind == "action" and key and "." not in key and not key.startswith("$"):
                 typ, _, tgt = val.partition(":")
                 ok = (typ == "screen" and tgt in SCREENS) or (typ == "list" and tgt in TYPES) or \
@@ -207,10 +310,21 @@ async def admin(bot, uid, a, d):
             elif kind == "label" and key and "." not in key and not key.startswith("$") and len(val) <= 30:
                 lab = {k: v for k, v in ui.get("l", {}).items() if k != key}
                 ui = {**ui, "l": {**lab, **({key: val} if val else {})}}
-            elif kind == "tint" and key and "." not in key and not key.startswith("$") and len(val) == 7 and val[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in val[1:]):
-                ui = {**ui, "t": {**ui.get("t", {}), key: val}}
+            elif kind == "tint" and key and "." not in key and not key.startswith("$"):
+                hx = _safe_hex(val)
+                tints = dict(ui.get("t", {}))
+                if hx:
+                    tints[key] = hx
+                else:
+                    tints.pop(key, None)
+                ui = {**ui, "t": tints}
             elif kind == "icon" and key and "." not in key and not key.startswith("$") and len(val) <= 8:
-                ui = {**ui, "i": {**ui.get("i", {}), key: val}}
+                icons = dict(ui.get("i", {}))
+                if val:
+                    icons[key] = val
+                else:
+                    icons.pop(key, None)
+                ui = {**ui, "i": icons}
             else:
                 return "ইনপুট ঠিক নেই"
             await B.set_s(ui=ui)
@@ -293,6 +407,7 @@ async def admin(bot, uid, a, d):
 async def stats_of(uid, s):
     db, U, start = J.B.db, J.B.U, J.day_start()
     day = __import__("datetime").timedelta(days=1)
+
     def meta(x):
         if x["type"] != "pass":
             return {}
@@ -301,6 +416,7 @@ async def stats_of(uid, s):
             return {"daily": float(daily), "days": int(days), "url": url}
         except ValueError:
             return {}
+
     items = [{"id": x["_id"], "type": x["type"], "title": x["title"], "price": x["price"] / U, **meta(x)}
              async for x in db.items.find().limit(100)]
     income = []
@@ -315,10 +431,12 @@ async def stats_of(uid, s):
     for rate in (s.get("reward", 0), s.get("gen2", 0), s.get("gen3", 0)):
         ids = [x["_id"] async for x in db.users.find({"ref_by": {"$in": ids}}, {"_id": 1}).limit(5000)]
         gens.append({"n": len(ids), "rate": rate / U, "active": await db.users.count_documents({"_id": {"$in": ids}, "verified": True})})
+
     async def total(coll, match, field):
         async for r in coll.aggregate([{"$match": match}, {"$group": {"_id": None, "t": {"$sum": "$" + field}}}]):
             return r["t"] / U
         return 0
+
     me = await db.users.find_one({"_id": uid}) or {}
     by = me.get("ref_by") and await db.users.find_one({"_id": me["ref_by"]})
     hold = 0
