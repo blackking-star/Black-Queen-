@@ -57,7 +57,8 @@ async def indexes():
 PALETTES = {  # premium colours, owner only
     "ferrari": {"acc": "#c40d1e"}, "rolls": {"acc": "#1b2a49"}, "titanium": {"acc": "#6b7280"},
     "racing": {"acc": "#0a5c3c"}, "champagne": {"acc": "#b8923c"}, "porsche": {"acc": "#e0a800"},
-    "sapphire": {"acc": "#0f52ba"}, "amg": {"acc": "#00a19b"}}
+    "sapphire": {"acc": "#0f52ba"}, "purple": {"acc": "#6d28d9"}, "orange": {"acc": "#ea580c"},
+    "silver": {"acc": "#8e99a8"}, "gold": {"acc": "#c9a227"}, "amg": {"acc": "#00a19b"}}
 
 
 def order(x):
@@ -198,6 +199,8 @@ async def admin(bot, uid, a, d):
                     return "কাজের ধরন বা টার্গেট ঠিক নয়"
                 act = {k: v for k, v in ui.get("a", {}).items() if k != key}
                 ui = {**ui, "a": {**act, **({key: val} if val else {})}}
+            elif kind == "mode" and key in ("light", "dark"):
+                ui = {**ui, "mode": key}
             elif kind == "hide" and key and "." not in key and not key.startswith("$"):
                 h = [k for k in ui.get("h", []) if k != key]
                 ui = {**ui, "h": h if key in ui.get("h", []) else h + [key]}
