@@ -35,33 +35,28 @@ def today():
 
 
 PERMS = ["rq", "wd", "jb", "ch", "us", "st", "dp"]  # dp = approve deposits; review proofs · pay withdrawals · jobs · channels · members · referral settings
-DEFAULT_BRAND = "#2481cc"
-SKINS = {"plus", "clean", "ios", "glass", "royal", "android"}
-# Seven premium colours for seven days (Mon..Sun). Only the owner can change them.
+DEFAULT_BRAND = "#e0a526"
+# Seven colours for seven days (Mon..Sun), each with a different feeling. The owner can rename/recolour them in the app.
 DEFAULT_WEEK = [
-    {"c": "#5a2a86", "n": "Belladonna Purple", "m": "focus & ambition"},
-    {"c": "#0b5b3d", "n": "Racing Green", "m": "growth & balance"},
-    {"c": "#0f4aa8", "n": "Salamanca Blue", "m": "trust & clarity"},
-    {"c": "#d4af37", "n": "Champagne Gold", "m": "energy & optimism"},
-    {"c": "#d40511", "n": "Rosso Corsa", "m": "passion & celebration"},
-    {"c": "#ff7a00", "n": "Papaya Spark", "m": "creativity & fun"},
-    {"c": "#2e5a73", "n": "Pacific Blue", "m": "calm & renewal"},
+    {"c": "#8b5cf6", "n": "Royal Violet", "m": "focus & ambition"},
+    {"c": "#10b981", "n": "Emerald Growth", "m": "growth & balance"},
+    {"c": "#3b82f6", "n": "Azure Trust", "m": "trust & clarity"},
+    {"c": "#f59e0b", "n": "Golden Hour", "m": "energy & optimism"},
+    {"c": "#f43f5e", "n": "Ruby Rush", "m": "passion & celebration"},
+    {"c": "#d946ef", "n": "Orchid Dream", "m": "creativity & fun"},
+    {"c": "#06b6d4", "n": "Ocean Calm", "m": "calm & renewal"},
 ]
 
 
 def theme_for(s):
-    """Colour + style everybody sees. Set ONLY by the owner (fixed colour, or the 7-day rotation)."""
-    skin = s.get("skin") if s.get("skin") in SKINS else "plus"
-    if s.get("brand_mode", "fixed") == "daily":
+    """The colour everybody sees right now: today's colour of the 7-day rotation (Bangladesh time), or the owner's fixed colour."""
+    if s.get("brand_mode", "daily") == "daily":
         w = s.get("week")
         if not (isinstance(w, list) and len(w) == 7):
             w = DEFAULT_WEEK
         i = (B.now() + dt.timedelta(hours=6)).weekday()
-        return {"brand": w[i]["c"], "bname": w[i]["n"], "bmood": w[i].get("m", ""), "skin": skin}
-    b = s.get("brand", DEFAULT_BRAND)
-    if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(b)):
-        b = DEFAULT_BRAND
-    return {"brand": b, "bname": "", "bmood": "", "skin": skin}
+        return {"brand": w[i]["c"], "bname": w[i]["n"], "bmood": w[i].get("m", "")}  # tomorrow's colour stays a surprise
+    return {"brand": s.get("brand", DEFAULT_BRAND), "bname": "", "bmood": ""}
 
 
 def perms_of(s, uid):
@@ -293,8 +288,6 @@ async def act(bot, u, d):
         clean = lambda x, n: re.sub(r"[<>&\"'`\\]", "", re.sub(r"\s+", " ", str(x))).strip()[:n]
         tag, title = clean(d.get("tag", ""), 40), clean(d.get("title", ""), 14)
         ring, mine = str(d.get("ring", "")).lower(), str(d.get("mycolor", "")).lower()
-        if not OWN:  # colours belong to the owner only
-            ring = mine = ""
         fx, frame = str(d.get("fx", "")).lower(), str(d.get("frame", "")).lower()
         hexok = lambda c: bool(re.fullmatch(r"#[0-9a-f]{6}", c))
         if (ring and not hexok(ring)) or (mine and not hexok(mine)):
@@ -346,8 +339,6 @@ async def clawback(bot, uid):
         if not (await db.subs.update_one({"_id": x["_id"], "status": "approved"}, {"$set": {"status": "revoked"}})).modified_count:
             continue
         j = await db.jobs.find_one({"_id": x["job"]})
-        if not j:
-            continue
         await db.users.update_one({"_id": uid}, {"$inc": {"earn": -j["reward"]}})
         if not j["free"]:
             await db.users.update_one({"_id": j["owner"]}, {"$inc": {"dep": j["price"]}})
@@ -376,7 +367,7 @@ async def review(bot, kind, key, ok, reason=None):
             await db.users.update_one({"_id": who}, {"$inc": {"dep": x["left"] * x["price"]}})
     else:
         who = x["uid"]
-        j = await db.jobs.find_one({"_id": x["job"]}) or {"_id": None, "title": "Task", "reward": 0, "status": "off", "free": True}
+        j = await db.jobs.find_one({"_id": x["job"]})
         msg = f"Task “{j['title']}”"
         if ok:
             await db.users.update_one({"_id": who}, {"$inc": {"earn": j["reward"]}})
@@ -555,22 +546,17 @@ async def extras(uid):
 
 
 async def api(request):
-    ctx = {"theme": {"brand": DEFAULT_BRAND, "skin": "plus"}}
+    ctx = {"theme": {"brand": DEFAULT_BRAND}}
 
     def out(msg="", **kw):
         return web.json_response({"msg": msg, **ctx["theme"], **kw})
     try:
         d = await request.json()
-        ctx["theme"] = theme_for(await B.S())  # colour + style even on early replies
         t = B.check_init_data(str(d.get("initData", "")))
         u = t and await B.db.users.find_one({"_id": int(t["id"])})
         bot = request.app["ptb"].bot
         if not u:
             return out("Send /start to the bot first.")
-        nm = " ".join(x for x in (t.get("first_name"), t.get("last_name")) if x) or u.get("name")
-        if t.get("username") != u.get("username") or nm != u.get("name"):  # keep @username fresh (admins are found by it)
-            await B.db.users.update_one({"_id": u["_id"]}, {"$set": {"username": t.get("username"), "name": nm}})
-            u = {**u, "username": t.get("username"), "name": nm}
         if u["_id"] == B.OWNER_ID:  # owner: every feature unlocked, always (Premium 👑, verified, never blocked)
             fix = {k: v for k, v in {"badge": 2, "verified": True, "banned": False, "device_dup": False, "dev_ok": True}.items() if u.get(k) != v}
             if fix:
@@ -601,7 +587,7 @@ async def api(request):
             ctx["theme"] = theme_for(await B.S(True))
             return out(msg, **kw)
         msg = await act(bot, u, d)
-        pic = (await B.panel.photos(bot, [u["_id"]]))[u["_id"]] if d.get("action") == "home" else ""
+        pic = await avatar(bot, u["_id"]) if d.get("action") == "home" else ""
         uid, s, db = u["_id"], await B.S(), B.db
         u = await db.users.find_one({"_id": uid})
         top = await extras(uid)

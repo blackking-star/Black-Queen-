@@ -4,7 +4,8 @@ from telegram.ext import CommandHandler
 import jobs as J
 
 
-TYPES = ("typing", "quiz", "shop", "product", "resell", "digital", "video", "tournament", "gift", "service", "premium")
+TYPES = ("typing", "quiz", "shop", "product", "resell", "digital", "video", "tournament", "gift", "service", "premium", "pass")
+SCREENS = ("home", "earn", "team", "wal", "me", "ads", "spt", "shop")
 LINKS = ("channel", "devchannel", "group", "devgroup", "admin1", "admin2", "wa1", "wa2", "youtube")
 
 
@@ -33,10 +34,13 @@ GUIDE = """১. সার্ভিস যোগ: আইটেমে type=service
 ৮. পেমেন্ট মেথড (শুধু owner): নাম (যেমন Binance, bKash Merchant) ও নম্বর/ID লিখে সেভ। মুছতে নাম লিখে বিবরণ খালি রাখুন।
 ৯. ডিপোজিট অনুমোদনে সবসময় USDT পরিমাণ লিখুন (টাকায় পেলে রেট হিসাব করে)। আগে নিজের অ্যাপে TxID মিলিয়ে নিন, একই TxID দুবার নয়।
 ১০. ইউজারের জব: "অপেক্ষমাণ জব" থেকে লিংক দেখে Approve বা Reject। Reject বা বন্ধ করলে বাকি টাকা ফেরত যায়। jobfee = আপনার কমিশন (%)।
-১১. পাওয়ার দেওয়া: ⚙ Admin → Admins ট্যাবে @username বা ID লিখে Add দিন (ওই ব্যক্তিকে একবার বটে /start দিতে হবে), তারপর টিক দিয়ে পাওয়ার ঠিক করুন। rq=অর্ডার/প্রুফ, jb=জব/আইটেম, st=নোটিশ/লিংক, dp=ডিপোজিট।
-১২. টাকার রেট (শুধু owner): সেটিংসে rate বেছে ১ USDT = কত টাকা লিখুন। রেট দিলে মেম্বাররা ডলার ↔ টাকা (বাংলা) বদলাতে পারবে।
-১৩. অ্যাপের কালার ও স্টাইল (শুধু owner): ⚙ Admin → Settings → 🎨 কালার স্টুডিও। প্রিমিয়াম কালার বেছে "চালু করুন" চাপলে সবার অ্যাপে বদলে যাবে। মেম্বাররা শুধু হোয়াইট/ডার্ক মোড বদলাতে পারে।
-১৪. আইকন ও বক্সের রং (শুধু owner): "রং ও আইকন" অংশে নাম বেছে রং বা ইমোজি দিন (বক্স/ব্যাকগ্রাউন্ডের রং শুধু হোয়াইট মোডে)। খালি আইকন সেভ করলে আগেরটা ফেরে।"""
+১২. টাকার রেট (শুধু owner): সেটিংসে rate বেছে ১ USDT = কত টাকা লিখুন।
+১৩. রং ও আইকন (শুধু owner): "রং ও আইকন" অংশে নাম বেছে রং বা ইমোজি দিন। খালি আইকন সেভ করলে আগেরটা ফেরে।
+১৪. ওয়ার্ক পাস: আইটেম টাইপ pass। নাম ঘরে লিখুন: পাসের নাম | দৈনিক পুরস্কার | কত দিন | অ্যাড লিংক। দাম = পাসের ফি। যেমন: Silver | 0.03 | 30 | https://...\n   সতর্কতা: দৈনিক পুরস্কারের মোট (পুরস্কার × দিন) আপনার আসল অ্যাড আয়ের চেয়ে বেশি হলে লোকসান হবে। আগে হিসাব করুন।
+১৫. অ্যাড লাইব্রেরি (শুধু owner): কন্ট্রোল সেন্টারের "অ্যাড লিংক" অংশে নাম, https লিংক ও ছোট লেখা দিন। চালু থাকা অ্যাড Home-এ "স্পন্সরড" কার্ডে এবং ওয়ার্ক পাসের অ্যাড-দেখায় ঘুরে ঘুরে আসবে। বন্ধ/মুছতে বাটন চাপুন।
+১৬. বাটন নিয়ন্ত্রণ: "রং ও আইকন"-এ বাটন বেছে লুকান/দেখান বা নতুন নাম দিন। জব, টাস্ক, চ্যানেল ও অ্যাডমিন ⚙ Admin ট্যাবে।
+১৭. বাটনের কাজ বদল (owner): "রং ও আইকন"-এ বাটন বেছে "কাজ" থেকে ধরন (স্ক্রিন খোলা / তালিকা খোলা / লিংক / অনুরোধ) ও টার্গেট দিয়ে সেভ। খালি রেখে সেভ করলে আগের কাজ ফেরে।
+১১. পাওয়ার দেওয়া: ⚙ Admin → Admins ট্যাবে টিক দিন। rq=অর্ডার/প্রুফ, jb=জব/আইটেম, st=নোটিশ/লিংক, dp=ডিপোজিট।"""
 _cache, _ready = {}, []
 
 
@@ -48,6 +52,12 @@ async def indexes():
                       (db.income, [("uid", 1), ("at", -1)]), (db.deposits, "uid"), (db.subs, "uid")):
         await coll.create_index(key)
     _ready.append(1)
+
+
+PALETTES = {  # premium colours, owner only
+    "ferrari": {"acc": "#c40d1e"}, "rolls": {"acc": "#1b2a49"}, "titanium": {"acc": "#6b7280"},
+    "racing": {"acc": "#0a5c3c"}, "champagne": {"acc": "#b8923c"}, "porsche": {"acc": "#e0a800"},
+    "sapphire": {"acc": "#0f52ba"}, "amg": {"acc": "#00a19b"}}
 
 
 def order(x):
@@ -116,6 +126,11 @@ async def data(uid, s, d):
     db = J.B.db
     out = {**hit[1], "orders": [order(x) async for x in db.orders.find({"uid": uid}).sort("at", -1).limit(10)]}
     out["pay"] = s.get("pay", [])
+    out["ads"] = [{"id": str(x["_id"]), "title": x["title"], "text": x.get("text", ""), "url": x["url"]}
+                  async for x in db.ads.find({"on": True}).limit(10)]
+    out["passes"] = [{"id": str(x["_id"]), "item": x["item"], "title": x["title"], "daily": x["daily"] / J.B.U, "url": x["url"],
+                      "left": max(0, (x["end"] - J.B.now()).days + 1), "done": x.get("last") == J.today()}
+                     async for x in J.B.db.passes.find({"uid": uid, "end": {"$gt": J.B.now()}}).limit(20)]
     out["ui"] = s.get("ui", {})
     out["rate"] = s.get("rate", 0)
     out["jobfee"] = s.get("jobfee", 10)
@@ -127,7 +142,9 @@ async def data(uid, s, d):
         perms = J.perms_of(s, uid)
         rows = [order(x) async for x in db.orders.find(q).sort("at", -1).skip(page * 20).limit(20)] if {"rq", "dp"} & perms else []
         pend = [jobrow(x) async for x in db.jobs.find({"status": "pending", "each": {"$exists": True}}).limit(20)] if "jb" in perms else []
-        out["adm"] = {"perms": sorted(perms), "own": uid == J.B.OWNER_ID, "jobs": pend, "orders": rows, "status": st, "page": page, "guide": GUIDE, "users": await db.users.estimated_document_count(),
+        out["adm"] = {"ads": [{"id": str(x["_id"]), "title": x["title"], "url": x["url"], "on": x["on"], "clicks": x.get("clicks", 0)}
+                              async for x in db.ads.find().sort("at", -1).limit(50)] if uid == J.B.OWNER_ID else [],
+                      "perms": sorted(perms), "own": uid == J.B.OWNER_ID, "jobs": pend, "orders": rows, "status": st, "page": page, "guide": GUIDE, "users": await db.users.estimated_document_count(),
                       "waiting": await db.orders.count_documents({"status": {"$in": ["pending", None]}})}
     return out
 
@@ -169,6 +186,24 @@ async def admin(bot, uid, a, d):
                 if val and not (len(val) == 7 and val[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in val[1:])):
                     return "রং ঠিক নয়"
                 ui = {**ui, "c": {**ui.get("c", {}), key: val}}
+            elif kind == "preset" and key in PALETTES:
+                ui = {**ui, "c": {**ui.get("c", {}), **PALETTES[key]}}
+            elif kind == "skin" and key in ("emerald", "clean", "glass", "ios", "android", "royal"):
+                ui = {**ui, "skin": key}
+            elif kind == "action" and key and "." not in key and not key.startswith("$"):
+                typ, _, tgt = val.partition(":")
+                ok = (typ == "screen" and tgt in SCREENS) or (typ == "list" and tgt in TYPES) or \
+                     (typ == "link" and tgt.startswith("https://") and len(tgt) <= 400) or (typ == "req" and 3 <= len(tgt) <= 60) or not val
+                if not ok:
+                    return "কাজের ধরন বা টার্গেট ঠিক নয়"
+                act = {k: v for k, v in ui.get("a", {}).items() if k != key}
+                ui = {**ui, "a": {**act, **({key: val} if val else {})}}
+            elif kind == "hide" and key and "." not in key and not key.startswith("$"):
+                h = [k for k in ui.get("h", []) if k != key]
+                ui = {**ui, "h": h if key in ui.get("h", []) else h + [key]}
+            elif kind == "label" and key and "." not in key and not key.startswith("$") and len(val) <= 30:
+                lab = {k: v for k, v in ui.get("l", {}).items() if k != key}
+                ui = {**ui, "l": {**lab, **({key: val} if val else {})}}
             elif kind == "tint" and key and "." not in key and not key.startswith("$") and len(val) == 7 and val[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in val[1:]):
                 ui = {**ui, "t": {**ui.get("t", {}), key: val}}
             elif kind == "icon" and key and "." not in key and not key.startswith("$") and len(val) <= 8:
@@ -176,6 +211,19 @@ async def admin(bot, uid, a, d):
             else:
                 return "ইনপুট ঠিক নেই"
             await B.set_s(ui=ui)
+        elif a == "ad" and own:
+            title, url = str(d.get("title", "")).strip()[:60], str(d.get("url", "")).strip()[:400]
+            if not title or not url.startswith("https://"):
+                return "নাম ও https:// লিংক দিন"
+            await db.ads.insert_one({"title": title, "url": url, "text": str(d.get("text", "")).strip()[:140], "on": True,
+                                     "clicks": 0, "at": B.now()})
+        elif a in ("adtoggle", "addel") and own:
+            q = {"_id": J.ObjectId(d["id"])}
+            if a == "addel":
+                await db.ads.delete_one(q)
+            else:
+                x = await db.ads.find_one(q)
+                await db.ads.update_one(q, {"$set": {"on": not x["on"]}})
         elif a == "pay" and own:
             name, detail = str(d.get("name", "")).strip()[:40], str(d.get("detail", "")).strip()[:200]
             if not name:
@@ -242,7 +290,15 @@ async def admin(bot, uid, a, d):
 async def stats_of(uid, s):
     db, U, start = J.B.db, J.B.U, J.day_start()
     day = __import__("datetime").timedelta(days=1)
-    items = [{"id": x["_id"], "type": x["type"], "title": x["title"], "price": x["price"] / U}
+    def meta(x):
+        if x["type"] != "pass":
+            return {}
+        try:
+            daily, days, url = x["answer"].split(None, 2)
+            return {"daily": float(daily), "days": int(days), "url": url}
+        except ValueError:
+            return {}
+    items = [{"id": x["_id"], "type": x["type"], "title": x["title"], "price": x["price"] / U, **meta(x)}
              async for x in db.items.find().limit(100)]
     income = []
     for lo, hi in ((start - day, start), (start - 6 * day, start + day), (start - 29 * day, start + day)):
@@ -280,6 +336,34 @@ async def act(bot, u, a, d):
     _cache.pop(uid, None)
     if a.startswith("x_a_"):
         return await admin(bot, uid, a[4:], d)
+    if a == "x_pass":
+        it = await B.db.items.find_one({"_id": str(d.get("id")), "type": "pass"})
+        try:
+            daily, days, url = it["answer"].split(None, 2)
+            daily, days = units(daily), int(days)
+        except (TypeError, KeyError, ValueError):
+            return "প্ল্যান ঠিক নেই"
+        if await B.db.passes.find_one({"uid": uid, "item": it["_id"], "end": {"$gt": B.now()}}):
+            return "এই পাস আগে থেকেই চালু আছে"
+        r = await B.db.users.update_one({"_id": uid, "dep": {"$gte": it["price"]}}, {"$inc": {"dep": -it["price"]}})
+        if not r.modified_count:
+            return "ডিপোজিট ব্যালেন্স যথেষ্ট নয়"
+        await B.db.passes.insert_one({"uid": uid, "item": it["_id"], "title": it["title"], "daily": daily, "url": url,
+                                      "end": B.now() + __import__("datetime").timedelta(days=days), "at": B.now()})
+        return "✅ পাস চালু হয়েছে"
+    if a == "x_adclick":
+        try:
+            await B.db.ads.update_one({"_id": J.ObjectId(str(d.get("id")))}, {"$inc": {"clicks": 1}})
+        except Exception:
+            pass
+        return ""
+    if a == "x_passclaim":
+        r = await B.db.passes.find_one_and_update({"_id": J.ObjectId(str(d.get("id"))), "uid": uid, "end": {"$gt": B.now()},
+                                                   "last": {"$ne": J.today()}}, {"$set": {"last": J.today()}})
+        if not r:
+            return "আজকের পুরস্কার নেওয়া হয়ে গেছে"
+        await earned(uid, r["daily"])
+        return f"✅ ${r['daily'] / U:g} যোগ হয়েছে"
     if a == "x_buy":
         it = await B.db.items.find_one({"_id": str(d.get("id")), "type": {"$in": ["service", "premium"]}})
         text = str(d.get("text", "")).strip()[:300]
@@ -382,7 +466,8 @@ async def settarget(a):
 async def additem(a):
     kind, price = a[0], units(a[1])
     title, _, answer = " ".join(a[2:]).partition("|")
-    if kind not in TYPES or not title.strip() or (kind in ("typing", "quiz") and not answer.strip()):
+    answer = answer.replace("|", " ")
+    if kind not in TYPES or not title.strip() or (kind in ("typing", "quiz", "pass") and not answer.strip()):
         raise ValueError
     key = __import__("secrets").token_hex(4)
     await J.B.db.items.insert_one({"_id": key, "type": kind, "price": price, "title": title.strip(), "answer": answer.strip()})

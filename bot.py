@@ -32,7 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 U = 1_000_000  # 1 USDT = 1,000,000 micro (integer math, no float errors)
 DEFAULTS = {"reward": 18_000, "budget": 18 * U, "credited": 0, "paid_out": 0, "active": True,
             "tiers": [3, 6, 10], "disabled_admins": [], "budget_alerted": False, "payid": "", "fee": 30, "minwd": 500_000,
-            "notify": True, "checkin": 0, "admins": [], "perms": {}, "brand": "#2481cc", "brand_mode": "fixed", "skin": "plus", "theme_v": 2}
+            "notify": True, "checkin": 0, "admins": [], "perms": {}, "brand": "#e0a526", "brand_mode": "daily"}
 
 db = AsyncIOMotorClient(MONGO_URI)["referbot"]
 now = lambda: dt.datetime.now(dt.timezone.utc)
@@ -260,7 +260,7 @@ def check_init_data(init_data):
     secret = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
     if not hmac.compare_digest(hmac.new(secret, dcs.encode(), hashlib.sha256).hexdigest(), h):
         return None
-    if time.time() - int(data.get("auth_date", "0")) > 86400:
+    if time.time() - int(data.get("auth_date", "0")) > 3600:
         return None
     return json.loads(data.get("user", "{}"))
 
@@ -884,13 +884,6 @@ async def on_startup(app):
     app["ptb"] = ptb
     await ptb.initialize()
     await db.settings.update_one({"_id": "main"}, {"$setOnInsert": DEFAULTS}, upsert=True)
-    cur = await db.settings.find_one({"_id": "main"}) or {}
-    if cur.get("theme_v") != 2:  # one-time: colours now belong to the owner only (no automatic daily change)
-        fix = {"theme_v": 2, "brand_mode": "fixed", "skin": cur.get("skin") or "plus"}
-        if cur.get("brand", "#e0a526") == "#e0a526":
-            fix["brand"] = "#2481cc"
-        await db.settings.update_one({"_id": "main"}, {"$set": fix}, upsert=True)
-        _s_cache["t"] = 0
     ADMIN_IDS.update(int(x) for x in (await S(True)).get("admins", []))  # admins added from the app
     await db.referrals.create_index([("referrer", 1), ("status", 1)])
     await db.referrals.create_index("wd")
